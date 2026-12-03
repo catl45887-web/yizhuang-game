@@ -2440,22 +2440,88 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .inspect-bar {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 28px;
   transform: translateX(-50%);
   pointer-events: auto;
-  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 10px 14px 10px 20px;
-  border: 1px solid rgba(226, 192, 130, 0.36);
-  background: rgba(18, 14, 19, 0.9);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  gap: 18px;
+  padding: 10px 12px 10px 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 192, 130, 0.28);
+  background: linear-gradient(90deg, rgba(16, 12, 15, 0.84) 0%, rgba(28, 21, 22, 0.92) 50%, rgba(16, 12, 15, 0.84) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 232, 184, 0.14);
   font-family: "Noto Serif SC", serif;
+  white-space: nowrap;
 }
-.inspect-bar .ib-title { color: #f2dfb9; font-size: 13px; letter-spacing: 0.08em; }
-.inspect-bar .ib-count { color: #d6ac63; font-size: 12px; letter-spacing: 0.08em; }
-.inspect-bar .ib-go { padding: 7px 16px; font-size: 13px; }
+.inspect-bar .ib-title {
+  color: rgba(246, 231, 200, 0.92);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.inspect-bar .ib-count {
+  position: relative;
+  padding-left: 16px;
+  color: #e2b86d;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.inspect-bar .ib-count::before {
+  content: '◇';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  color: rgba(226, 184, 109, 0.52);
+}
+.inspect-bar .ib-go {
+  flex: none;
+  padding: 7px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 198, 128, 0.45);
+  background: linear-gradient(180deg, #9d3729 0%, #7a261c 100%);
+  color: #fdf1d9;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(132, 38, 28, 0.42), inset 0 1px 0 rgba(255, 230, 190, 0.22);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+.inspect-bar .ib-go:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(168, 48, 34, 0.55), inset 0 1px 0 rgba(255, 238, 204, 0.32);
+}
+@media (max-width: 720px) {
+  .inspect-bar {
+    gap: 10px;
+    padding: 8px 10px 8px 14px;
+    bottom: 18px;
+  }
+  .inspect-bar .ib-title {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 44vw;
+  }
+  .inspect-bar .ib-count {
+    padding-left: 12px;
+    font-size: 11px;
+  }
+  .inspect-bar .ib-go {
+    padding: 6px 13px;
+    font-size: 12px;
+  }
+}
 
 /* 裁衣案：第二章氛围区分 + 验衣工具栏 + 匠人手记 + 衣理词条印章 */
 #bench[data-ch="2"] #bench-bg {

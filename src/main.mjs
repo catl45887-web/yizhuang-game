@@ -313,7 +313,26 @@ async function playOpening() {
   openChapters();
 }
 
+function cleanupTransientLayers() {
+  for (const sel of ['#inspect-layer', '#choice-layer', '#rhythm-layer']) {
+    const node = qs(sel);
+    if (!node) continue;
+    if (typeof node._cleanup === 'function') {
+      try { node._cleanup(); } catch {}
+      node._cleanup = null;
+    }
+    node.hidden = true;
+    node.innerHTML = '';
+  }
+  hideRogueBar?.();
+  clearClues();
+}
+
 function openChapters() {
+  cleanupTransientLayers();
+  closeSheet();
+  bench.close();
+  silk.close();
   hud.show(false);
   hud.hush();
   stage.paused = false;
@@ -336,6 +355,7 @@ function openChapters() {
 }
 
 function startChapter(id) {
+  cleanupTransientLayers();
   closeLedger();
   hud.show(true);
   if (id === 'ch1') {
@@ -440,9 +460,14 @@ async function runInspect(chapterKey, sceneName, titleText) {
       if (finished) return;
       finished = true;
       cancelAnimationFrame(raf);
+      host._cleanup = null;
       host.hidden = true;
       host.innerHTML = '';
       resolve();
+    };
+    host._cleanup = () => {
+      finished = true;
+      cancelAnimationFrame(raf);
     };
   });
 }
