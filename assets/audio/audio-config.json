@@ -1,0 +1,32 @@
+{
+  "bgm": {
+    "street": "bgm/street.mp3",
+    "shop": "bgm/shop.mp3",
+    "tense": "bgm/tense.mp3",
+    "stage": "bgm/stage.mp3"
+  },
+  "cueStart": {
+    "street": 0,
+    "shop": 0,
+    "tense": 14,
+    "stage": 40
+  },
+  "bgmVolume": 0.68,
+  "dialogueVolume": 0.42,
+  "duckVolume": 0.12,
+  "sfx": {
+    "tap": null,
+    "page": null,
+    "stamp": null,
+    "gong": null,
+    "drum": null,
+    "wood": null,
+    "silk": null,
+    "fail": null,
+    "ok": null,
+    "coin": null
+  },
+  "sfxVolume": 0.85,
+  "voice": {},
+  "voiceVolume": 0.95
+}

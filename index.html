@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1720">
+<meta name="description" content="1917年冬，北京前门西草市。一张急帖，一身舞衣——开锣之前，让衣裳先认路。">
+<title>衣庄：西草市</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%239b3a2e'/%3E%3Cpath d='M32 14v8M14 26h36M32 26 20 46M32 26l12 20M26 32v12l12-2' fill='none' stroke='%23f6e6c4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+<link rel="preload" href="./assets/font/title.woff" as="font" type="font/woff" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="衣庄场景"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="clue-hit"></div>
+  <div id="silk-layer" hidden></div>
+
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <p class="chapter" id="chapter-task">第一章 · 一单急帖</p>
+      <ol class="steps" id="steps" aria-label="进度"></ol>
+      <div class="tools">
+        <button id="btn-back" class="tool" title="回到账册" aria-label="回到账册">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-pause" class="tool" title="暂停" aria-label="暂停">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-sound" class="tool" title="声音" aria-label="声音" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h3l4-3v12l-4-3H5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 9.5a4 4 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-archive" class="tool" title="衣谱" aria-label="衣谱">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8h6M9 11h6M9 14h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="clues" id="clues" aria-label="线索"></div>
+    <div class="dialog" id="dialog" hidden>
+      <div class="dialog-inner">
+        <div class="dialog-top">
+          <div class="dialog-head">
+            <span class="dialog-seal" id="dialog-seal" aria-hidden="true"></span>
+            <b id="dialog-who"></b>
+            <span class="dialog-role" id="dialog-role"></span>
+          </div>
+          <div class="dialog-meta">
+            <button id="dialog-log-btn" class="dialog-mini" type="button" title="回看戏文" aria-label="回看戏文">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h8.5M2.5 12h6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+              <span>回看</span>
+            </button>
+          </div>
+        </div>
+        <div class="dialog-rule" aria-hidden="true"></div>
+        <div class="dialog-body">
+          <p id="dialog-text"></p>
+          <button id="dialog-next" type="button" aria-label="继续">
+            <span class="next-word">续</span>
+            <svg class="next-arrow" viewBox="0 0 14 10" aria-hidden="true"><path d="M2 2.2 L7 7.4 L12 2.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="dialog-log" hidden role="dialog" aria-label="戏文回看">
+      <div class="dlog-panel">
+        <header class="dlog-head">
+          <div>
+            <span class="dlog-kicker">戏文实录</span>
+            <h3>方才对白</h3>
+          </div>
+          <button id="dialog-log-close" class="dlog-close" type="button" aria-label="关闭回看">合卷</button>
+        </header>
+        <ol class="dlog-list" id="dialog-log-list"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div id="bench" hidden>
+    <div id="bench-stage">
+      <div class="bench-fit">
+        <img id="bench-bg" src="./assets/bench/bench.webp" alt="裁衣案">
+        <div id="garment" aria-label="成品预览"></div>
+        <div id="bench-hot"></div>
+      </div>
+    </div>
+    <header id="bench-head">
+      <h2 id="bench-title">改衣</h2>
+      <p id="bench-hint"></p>
+    </header>
+    <footer id="bench-foot">
+      <p id="bench-summary"></p>
+      <p id="bench-note"></p>
+      <button id="bench-primary" class="btn primary">请周师傅试身</button>
+    </footer>
+    <div id="bench-tray" hidden></div>
+  </div>
+
+  <p id="caption" aria-hidden="true"></p>
+  <button id="prompt" hidden aria-label="继续">▾</button>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+  <div id="sheet" hidden></div>
+  <div id="toast" hidden></div>
+
+  <div id="cinema" hidden>
+    <video id="cinema-video" playsinline preload="auto"></video>
+    <div id="cinema-poster" aria-hidden="true"></div>
+    <div id="cinema-err" hidden>
+      <p>片子没放出来。</p>
+      <button class="btn line" id="cinema-replay">重新播放</button>
+    </div>
+    <div id="cinema-ui">
+      <button id="cinema-play" class="cine-btn">暂停</button>
+      <button id="cinema-mute" class="cine-btn">静音</button>
+    </div>
+    <button id="cinema-skip" class="cine-btn cine-skip-btn" aria-label="跳过片头">跳过 ▸</button>
+  </div>
+
+  <div id="ledger" hidden>
+    <div class="cine-menu">
+      <div class="cine-stage" id="ledger-stage" aria-hidden="true"></div>
+      <canvas class="cine-fx" id="ledger-fx" aria-hidden="true"></canvas>
+      <div class="cine-scrim" aria-hidden="true"></div>
+      <div class="cine-veil" id="ledger-veil" aria-hidden="true"></div>
+      <div class="cine-shell">
+        <header class="cine-top">
+          <div class="cine-brand">
+            <p class="ledger-kicker">一九一七年冬 · 西草市</p>
+            <h2 class="ledger-title">衣庄：西草市</h2>
+          </div>
+          <button id="ledger-sound" class="cine-sound-btn" title="声音" aria-label="声音开关" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h3l4-3v12l-4-3H5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M15 9.5a4 4 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+        <div class="cine-main">
+          <nav class="cine-rail" aria-label="章节选择">
+            <ol class="ledger-rows" id="ledger-rows"></ol>
+          </nav>
+          <section class="cine-preview" id="ledger-preview"></section>
+        </div>
+        <footer class="ledger-foot" id="ledger-foot"></footer>
+      </div>
+    </div>
+  </div>
+
+  <div id="title-screen">
+    <div class="title-inner">
+      <h1><span>衣庄：西草市</span></h1>
+      <p class="title-when">1917年冬 · 北京前门西草市</p>
+    </div>
+  </div>
+
+  <div id="boot"><span>备料</span></div>
+  <div id="rotate">
+    <div class="rotate-card">
+      <b>横过来看</b>
+      <p>这出戏的画面是横的。把手机转一下，字和人都清楚些。</p>
+      <button class="btn line" id="rotate-ok">就这样看</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.mjs"></script>
+</body>
+</html>

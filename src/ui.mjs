@@ -1,0 +1,212 @@
+// 常驻 HUD：章节、进度、工具、电影感戏文对话条（支持角色署名、逐字墨迹淡入、配音与戏文回看）。
+import {qs, wait} from './util.mjs';
+import {playVoice, stopVoice, setDialogueDuck, sfx} from './audio.mjs';
+
+const SPEAKER_META = {
+  '阿喜': {role: '西草市衣庄 · 伙计', seal: '伙', tone: 'axi'},
+  '周师傅': {role: '广和楼 · 老生', seal: '生', tone: 'zhou'},
+  '天女': {role: '《天女散花》· 旦角', seal: '旦', tone: 'tiannv'},
+  '掌柜': {role: '西草市衣庄 · 掌柜', seal: '庄', tone: 'host'},
+};
+
+export class Hud {
+  constructor() {
+    this.root = qs('#hud');
+    this.task = qs('#chapter-task');
+    this.steps = qs('#steps');
+    this.dialog = qs('#dialog');
+    this.seal = qs('#dialog-seal');
+    this.who = qs('#dialog-who');
+    this.role = qs('#dialog-role');
+    this.whoWrap = this.dialog.querySelector('.dialog-head');
+    this.text = qs('#dialog-text');
+    this.next = qs('#dialog-next');
+    this.live = qs('#live');
+    this.logBtn = qs('#dialog-log-btn');
+    this.logEl = qs('#dialog-log');
+    this.logList = qs('#dialog-log-list');
+    this.logClose = qs('#dialog-log-close');
+    this.history = [];
+    this.lastSpeaker = null;
+    this.skip = false;
+
+    this.next.onclick = (e) => {
+      e.stopPropagation();
+      if (!this.isLogOpen()) this.skip = true;
+    };
+    this.dialog.addEventListener('click', (e) => {
+      if (e.target.closest('#dialog-log-btn')) return;
+      if (!this.isLogOpen()) this.skip = true;
+    });
+    if (this.logBtn) {
+      this.logBtn.onclick = (e) => {
+        e.stopPropagation();
+        this.openLog();
+      };
+    }
+    if (this.logClose) {
+      this.logClose.onclick = (e) => {
+        e.stopPropagation();
+        this.closeLog();
+      };
+    }
+    if (this.logEl) {
+      this.logEl.addEventListener('click', (e) => {
+        if (e.target === this.logEl) this.closeLog();
+      });
+    }
+
+    addEventListener('keydown', (e) => {
+      if (this.isLogOpen()) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          this.closeLog();
+        }
+        return;
+      }
+      if (!this.dialog.hidden && (e.code === 'Space' || e.code === 'Enter')) {
+        e.preventDefault();
+        this.skip = true;
+      }
+    });
+  }
+
+  show(on = true) {
+    this.root.hidden = !on;
+    if (!on) {
+      this.root.classList.remove('in-dialog');
+      this.closeLog();
+    }
+  }
+
+  isLogOpen() {
+    return !!(this.logEl && !this.logEl.hidden);
+  }
+
+  openLog() {
+    if (!this.logEl || !this.logList) return;
+    this.logList.innerHTML = '';
+    if (!this.history.length) {
+      const li = document.createElement('li');
+      li.className = 'dlog-empty';
+      li.textContent = '尚未开言。';
+      this.logList.appendChild(li);
+    } else {
+      for (const item of this.history) {
+        const li = document.createElement('li');
+        li.className = 'dlog-item' + (item.tone ? ' tone-' + item.tone : '');
+        const head = document.createElement('div');
+        head.className = 'dlog-who';
+        head.textContent = item.who || '旁白';
+        if (item.role) {
+          const span = document.createElement('span');
+          span.textContent = item.role;
+          head.appendChild(span);
+        }
+        const p = document.createElement('p');
+        p.textContent = item.text;
+        li.append(head, p);
+        this.logList.appendChild(li);
+      }
+    }
+    this.logEl.hidden = false;
+    requestAnimationFrame(() => {
+      this.logEl.classList.add('on');
+      this.logList.scrollTop = this.logList.scrollHeight;
+    });
+  }
+
+  closeLog() {
+    if (!this.logEl) return;
+    this.logEl.classList.remove('on');
+    this.logEl.hidden = true;
+  }
+
+  // 对话：电影暗幕 + 逐字墨迹淡入，点一下或按空格继续；支持配音（voiceId 或按台词匹配）。
+  async say(who, text, opts = {}) {
+    stopVoice();
+    const wasHidden = this.dialog.hidden;
+    const meta = who ? (SPEAKER_META[who] ?? {role: '', tone: 'default'}) : {role: '', tone: 'narrator'};
+    const speakerChanged = who !== this.lastSpeaker;
+    this.lastSpeaker = who ?? null;
+
+    this.dialog.hidden = false;
+    this.dialog.dataset.tone = meta.tone;
+    if (wasHidden) void this.dialog.offsetWidth;
+    this.dialog.classList.add('on');
+    this.root.classList.add('in-dialog');
+
+    this.who.textContent = who ?? '';
+    this.who.hidden = !who;
+    if (this.seal) {
+      this.seal.textContent = meta.seal || (who ? who[0] : '');
+      this.seal.hidden = !who;
+    }
+    if (this.role) {
+      this.role.textContent = meta.role;
+      this.role.hidden = !meta.role;
+    }
+    if (this.whoWrap) {
+      this.whoWrap.hidden = !who;
+      if (speakerChanged && who) {
+        this.whoWrap.classList.remove('enter');
+        void this.whoWrap.offsetWidth;
+        this.whoWrap.classList.add('enter');
+      }
+    }
+    this.dialog.classList.toggle('has-who', !!who);
+    this.live.textContent = text;
+    this.text.innerHTML = '';
+    this.next.hidden = true;
+    this.next.classList.remove('ready');
+    this.skip = false;
+
+    this.history.push({who: who || '', role: meta.role, tone: meta.tone, text});
+    if (this.history.length > 40) this.history.shift();
+
+    const hasVoice = playVoice(opts.voice ?? null, {who, text});
+    setDialogueDuck(true);
+    const chars = [...text];
+    const speed = opts.speed ?? 24;
+    for (let i = 0; i < chars.length; i++) {
+      if (this.skip) {
+        this.text.textContent = text;
+        break;
+      }
+      const span = document.createElement('span');
+      span.className = 'dlg-ch';
+      span.textContent = chars[i];
+      this.text.appendChild(span);
+      if (!hasVoice && i % 6 === 0 && !/[，。！？、；：“”‘’…—\s]/.test(chars[i])) {
+        sfx.voiceBlip?.();
+      }
+      if (i % 2 === 0) await wait(speed);
+    }
+    this.text.textContent = text;
+    this.next.hidden = false;
+    requestAnimationFrame(() => this.next.classList.add('ready'));
+
+    await new Promise((res) => {
+      const start = performance.now();
+      const tick = () => {
+        if (this.dialog.hidden) { this.skip = false; res(); return; }
+        if (this.skip && !this.isLogOpen()) { this.skip = false; res(); return; }
+        if (!this.isLogOpen() && performance.now() - start > (opts.max ?? 60000)) { res(); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    stopVoice();
+    this.skip = false;
+  }
+
+  hush() {
+    stopVoice();
+    setDialogueDuck(false);
+    this.lastSpeaker = null;
+    this.dialog.classList.remove('on');
+    this.root.classList.remove('in-dialog');
+    this.closeLog();
+    this.dialog.hidden = true;
+  }
+}

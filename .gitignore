@@ -1,0 +1,12 @@
+# 音频历史备份目录（不上传到线上，加快部署与同步）
+assets/audio/bgm/*_backup/
+assets/audio/bgm/clips_30s_backup/
+
+# 本地工具依赖与临时文件
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
