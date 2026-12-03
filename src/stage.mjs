@@ -103,7 +103,9 @@ export class Stage {
     if (!a) return this.sprite(name, path, opts);
     const next = {type: 'sprite', file: path, image: img(path), x: opts.x ?? a.x,
       ground: opts.ground ?? a.ground, scale: opts.scale ?? a.scale,
-      alpha: 0, hidden: false, z: a.z, flip: a.flip};
+      alpha: 0, hidden: false, z: a.z, flip: a.flip,
+      filter: opts.filter !== undefined ? opts.filter : a.filter,
+      aura: opts.aura !== undefined ? opts.aura : a.aura};
     if (!next.image) {
       const el = new Image();
       await new Promise((res) => {
