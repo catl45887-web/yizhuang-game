@@ -787,7 +787,7 @@ async function runChapter2() {
   stage.dust(18, {top: true, color: '238,206,168'});
   setMood('shop');
   placeClues('dusk', 'ch2');
-  await preload([SP('envoy', 'stand'), SP('axi', 'greet')]);
+  await preload([...bgPaths('dusk'), SP('envoy', 'stand'), SP('axi', 'greet')]);
   setBusy(true);
 
   const axi = stage.sprite('axi', SP('axi', 'greet'), {x: 604, ground: 748, scale: 470, alpha: 0});
