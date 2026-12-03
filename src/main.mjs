@@ -11,16 +11,26 @@ import {Cinema, MEDIA} from './media.mjs';
 import {openLedger, closeLedger} from './chapters.mjs';
 import {showOrder, showResult, showEnding, showPause, showArchive, closeSheet} from './sheet.mjs';
 import {sfx, unlock, startAmbient, setSound, setMusic, duck, setMood} from './audio.mjs';
-import {TEXT, CLUES, DEFAULT_CH1, DEFAULT_CH2, judge1, params2} from './data.mjs';
+import {TEXT, CLUES, DEFAULT_CH1, DEFAULT_CH2, INSPECT_SPOTS, CHOICES, judge1, params2} from './data.mjs';
+import {runBeatPrompt} from './rhythm.mjs';
 
 const SAVE = 'yizhuang-v6';
 const SP = (who, pose) => `sprite/${who}_${pose}.webp`;
+
+const DYE_STYLE = {
+  moon: {filter: 'brightness(1.06) contrast(1.02) saturate(0.92)', aura: 'rgba(220,235,232,.26)'},
+  amber: {filter: 'sepia(0.18) saturate(1.18) brightness(1.03)', aura: 'rgba(242,196,118,.30)'},
+  indigo: {filter: 'hue-rotate(14deg) saturate(1.08) brightness(0.93)', aura: 'rgba(130,158,208,.28)'},
+};
 
 const game = {
   c1: {...DEFAULT_CH1},
   c2: {...DEFAULT_CH2},
   found: {ch1: [], ch2: []},
   cards: [],
+  synergies: [],
+  notes: {ch1: [], ch2: []},
+  stance: {ch1: null, ch2: null},
   progress: {},
   tries: 0,
   busy: false,
@@ -33,7 +43,8 @@ let stage, hud, bench, silk, cinema;
 function save() {
   try {
     localStorage.setItem(SAVE, JSON.stringify({
-      c1: game.c1, c2: game.c2, found: game.found, cards: game.cards, progress: game.progress,
+      c1: game.c1, c2: game.c2, found: game.found, cards: game.cards,
+      synergies: game.synergies, progress: game.progress,
     }));
   } catch {}
 }
@@ -46,8 +57,16 @@ function restore() {
     Object.assign(game.c2, d.c2 ?? {});
     game.found = d.found ?? {ch1: [], ch2: []};
     game.cards = d.cards ?? [];
+    game.synergies = d.synergies ?? [];
     game.progress = d.progress ?? {};
   } catch {}
+}
+
+function recordSynergy(s) {
+  if (!s || game.synergies.includes(s.id)) return;
+  game.synergies.push(s.id);
+  save();
+  toast(`悟得衣理词条【${s.name}】：${s.desc}`, 4200);
 }
 
 // ---------------------------------------------------------------- 小工具
