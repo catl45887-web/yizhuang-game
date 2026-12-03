@@ -162,6 +162,118 @@ async function boot() {
   showTitle();
 }
 
+let stopTitleFx = null;
+
+function startTitleFx() {
+  stopTitleFx?.();
+  const canvas = qs('#title-fx');
+  if (!canvas) return () => {};
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+
+  let w = 0, h = 0, raf = 0;
+  let motes = [];
+  const makeMotes = () => {
+    const list = [];
+    const count = 56;
+    for (let i = 0; i < count; i++) {
+      const isGold = i < 34;
+      const depth = 0.35 + Math.random() * 0.65;
+      list.push({
+        isGold,
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: (isGold ? 0.9 + Math.random() * 2.1 : 0.7 + Math.random() * 1.6) * depth,
+        vx: (isGold ? (Math.random() - 0.42) * 0.28 : -(0.16 + Math.random() * 0.34)) * depth,
+        vy: (isGold ? -(0.12 + Math.random() * 0.32) : (0.28 + Math.random() * 0.52)) * depth,
+        a: isGold ? 0.22 + Math.random() * 0.48 : 0.14 + Math.random() * 0.28,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.012 + Math.random() * 0.018,
+      });
+    }
+    return list;
+  };
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    motes = makeMotes();
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  const t0 = performance.now();
+  const drawSilk = (now, yRatio, amp, freq, phaseShift, colorA, colorB, width) => {
+    const t = (now - t0) * 0.00045 + phaseShift;
+    const grad = ctx.createLinearGradient(0, h * yRatio, w, h * yRatio);
+    grad.addColorStop(0, 'rgba(216,184,119,0)');
+    grad.addColorStop(0.24, colorA);
+    grad.addColorStop(0.55, colorB);
+    grad.addColorStop(0.84, colorA);
+    grad.addColorStop(1, 'rgba(216,184,119,0)');
+    ctx.save();
+    ctx.beginPath();
+    const steps = 42;
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      const x = k * w;
+      const y = h * yRatio + Math.sin(k * Math.PI * freq + t) * amp + Math.cos(k * Math.PI * 1.4 - t * 0.7) * (amp * 0.38);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.filter = 'blur(8px)';
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const tick = (now) => {
+    ctx.clearRect(0, 0, w, h);
+    // 两条极轻的流金丝绸光带（呼应戏衣长绸与暖灯气韵）
+    drawSilk(now, 0.62, 26, 2.2, 0.2, 'rgba(226, 174, 92, 0.11)', 'rgba(248, 214, 146, 0.18)', 22);
+    drawSilk(now, 0.38, 20, 1.8, 2.1, 'rgba(182, 74, 52, 0.08)', 'rgba(232, 184, 108, 0.13)', 16);
+
+    for (const p of motes) {
+      p.phase += p.speed;
+      p.x += p.vx + Math.sin(p.phase) * 0.18;
+      p.y += p.vy;
+      if (p.y < -14) { p.y = h + 14; p.x = Math.random() * w; }
+      if (p.y > h + 14) { p.y = -14; p.x = Math.random() * w; }
+      if (p.x < -14) p.x = w + 14;
+      if (p.x > w + 14) p.x = -14;
+      const alpha = p.a * (0.48 + 0.52 * Math.sin(p.phase * 1.5));
+      if (p.isGold) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.2);
+        g.addColorStop(0, `rgba(255, 236, 184, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(226, 176, 94, ${(alpha * 0.45).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(226, 176, 94, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(234, 240, 250, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    window.removeEventListener('resize', resize);
+    ctx.clearRect(0, 0, w, h);
+  };
+}
+
 function showTitle() {
   const t = qs('#title-screen');
   delete t.dataset.go;
@@ -169,6 +281,7 @@ function showTitle() {
   void t.offsetWidth;
   t.classList.add('on');
   document.body.classList.add('title-on');
+  stopTitleFx = startTitleFx();
   const go = async () => {
     if (t.dataset.go) return;
     t.dataset.go = '1';
@@ -179,6 +292,8 @@ function showTitle() {
     setMood('street');
     t.classList.remove('on');
     await wait(520);
+    stopTitleFx?.();
+    stopTitleFx = null;
     t.hidden = true;
     document.body.classList.remove('title-on');
     playOpening();

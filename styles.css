@@ -1288,19 +1288,6 @@ body.bench-on #clue-hit { display: none; }
   background: #000;
   display: block;
 }
-/* 成片四角压暗：既是胶片暗角，也盖住生成平台烙在角上的标与按钮 */
-#cinema::before, #cinema::after {
-  content: ''; position: absolute; z-index: 2; pointer-events: none;
-  width: 230px; height: 140px;
-}
-#cinema::before {
-  left: 0; top: 0;
-  background: radial-gradient(circle at 0 0, rgba(4, 3, 6, .97) 0 34%, rgba(4, 3, 6, .82) 48%, rgba(4, 3, 6, 0) 74%);
-}
-#cinema::after {
-  right: 0; bottom: 0;
-  background: radial-gradient(circle at 100% 100%, rgba(4, 3, 6, .97) 0 40%, rgba(4, 3, 6, .84) 54%, rgba(4, 3, 6, 0) 78%);
-}
 #cinema-poster {
   position: absolute; inset: 0;
   background-size: cover; background-position: center;
