@@ -2994,12 +2994,11 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .mkt-card {
   --mx: 50%;
   --my: 50%;
-  --ang: 108deg;
-  --ce-core: rgba(255, 244, 212, .36);
-  --ce-mid: rgba(232, 186, 114, .22);
-  --ce-edge: rgba(196, 128, 88, .08);
-  --ce-rim: rgba(255, 232, 178, .88);
-  --ce-rim-soft: rgba(226, 184, 116, .26);
+  --ce-core: rgba(255, 240, 208, .17);
+  --ce-mid: rgba(232, 188, 122, .085);
+  --ce-edge: rgba(204, 150, 96, .025);
+  --ce-rim: rgba(255, 232, 182, .52);
+  --ce-rim-soft: rgba(226, 184, 118, .16);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -3013,7 +3012,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
     background .28s ease;
 }
 
-/* 猫眼丝绒主光晕：中心珠光晕染 + 随鼠标角度轻倾的丝绒光带 */
+/* 丝绒柔光晕染：大范围柔和漫反射，无硬光带与机械反光 */
 .title-cta::before,
 #prompt::before,
 .sheet-card.order .btn.primary.order-cta::before,
@@ -3032,22 +3031,15 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   opacity: 0;
   transform: none;
   animation: none;
-  background:
-    radial-gradient(ellipse 148px 76px at var(--mx) var(--my),
-      var(--ce-core) 0%,
-      var(--ce-mid) 36%,
-      var(--ce-edge) 64%,
-      transparent 82%),
-    linear-gradient(var(--ang),
-      transparent 16%,
-      rgba(255, 240, 204, .11) 44%,
-      rgba(255, 250, 234, .20) 50%,
-      rgba(232, 184, 118, .09) 56%,
-      transparent 84%);
-  transition: opacity .36s cubic-bezier(.22, 1, .36, 1);
+  background: radial-gradient(240px 150px at var(--mx) var(--my),
+    var(--ce-core) 0%,
+    var(--ce-mid) 44%,
+    var(--ce-edge) 72%,
+    transparent 92%);
+  transition: opacity .5s cubic-bezier(.22, 1, .36, 1);
 }
 
-/* 猫眼磁吸边缘高光：只有鼠标靠近的边框段才柔和点亮，告别死板细线 */
+/* 边缘柔和漫光：宽幅羽化，随指针轻柔晕开 */
 .title-cta::after,
 #prompt::after,
 .sheet-card.order .btn.primary.order-cta::after,
@@ -3060,20 +3052,20 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   content: '';
   position: absolute;
   inset: -1px;
-  padding: 1.5px;
+  padding: 1px;
   border-radius: inherit;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
-  background: radial-gradient(155px circle at var(--mx) var(--my),
+  background: radial-gradient(240px circle at var(--mx) var(--my),
     var(--ce-rim) 0%,
-    var(--ce-rim-soft) 48%,
-    transparent 78%);
+    var(--ce-rim-soft) 52%,
+    transparent 84%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
-  transition: opacity .34s ease;
+  transition: opacity .48s ease;
 }
 
 .title-cta > *,
@@ -3167,11 +3159,11 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   }
 }
 
-/* 2. 舞台「送他登台 / 上台」：朱砂丝绒猫眼，醒目又温润 */
+/* 2. 舞台「送他登台 / 上台」：朱砂柔光牌匾，醒目又温润 */
 #prompt {
-  --ce-core: rgba(255, 242, 208, .44);
-  --ce-mid: rgba(244, 176, 106, .26);
-  --ce-rim: rgba(255, 236, 184, .95);
+  --ce-core: rgba(255, 242, 210, .22);
+  --ce-mid: rgba(244, 184, 118, .11);
+  --ce-rim: rgba(255, 236, 188, .62);
   border-radius: 8px;
   border: 1px solid rgba(244, 208, 142, .42);
   background:
