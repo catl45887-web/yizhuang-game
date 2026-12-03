@@ -643,11 +643,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
 }
 .cine-char-glow {
   position: absolute;
-  inset: -12% -45% -10% -45%;
+  inset: -16% -55% -12% -55%;
   pointer-events: none;
-  background: radial-gradient(48% 52% at 52% 48%, rgba(236, 174, 96, .22) 0%, rgba(168, 72, 46, .09) 42%, transparent 70%);
-  filter: blur(22px);
-  opacity: .72;
+  background: radial-gradient(44% 48% at 52% 48%, rgba(236, 174, 96, .18) 0%, rgba(168, 72, 46, .06) 38%, transparent 66%);
+  opacity: .75;
   animation: glowPulse 6.5s ease-in-out infinite;
 }
 .cine-layer-char.char-dancer .cine-char-glow {
@@ -1387,12 +1386,15 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .sheet-actions { display: flex; align-items: center; gap: 12px; margin-top: clamp(14px, 2.4vh, 22px); }
 .sheet-actions .btn.ghost { margin-right: auto; }
 
-/* 急帖（大厂叙事级暗灯案头展开 · 实体折帖 + 朱丝栏宣纸笺 + 暗金戏班画框） */
+/* 急帖（大厂叙事级暗灯案头展开 · 左侧实体折帖 + 右侧暗漆鎏金戏单） */
 #sheet.is-order {
   padding: 0;
   background:
-    radial-gradient(56% 58% at 38% 46%, rgba(196, 134, 62, .14) 0%, rgba(28, 17, 14, .42) 38%, rgba(8, 6, 10, .88) 76%, rgba(5, 4, 7, .96) 100%);
-  backdrop-filter: blur(8px) brightness(.8);
+    radial-gradient(56% 58% at 36% 48%, rgba(196, 134, 62, .16) 0%, rgba(26, 16, 14, .44) 38%, rgba(8, 6, 10, .88) 76%, rgba(5, 4, 7, .96) 100%);
+  backdrop-filter: blur(8px) brightness(.78);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
 
 .sheet-card.order {
@@ -1410,6 +1412,9 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   border-radius: 0;
   box-shadow: none;
   transform: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
 }
 .sheet-card.order::after { display: none; }
 
@@ -1456,7 +1461,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   width: min(920px, 92vw);
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 3vh, 28px);
+  gap: clamp(18px, 3vh, 26px);
 }
 
 .order .order-flex {
@@ -1466,12 +1471,12 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   position: relative;
 }
 
-/* 左侧实体折叠急帖 + 铜镇纸（压在宣纸左沿，形成真实桌面纵深） */
+/* 左侧实体折叠急帖 + 铜镇纸（明亮实物与右侧暗漆戏单形成高质感明暗对比） */
 .order-prop {
   position: relative;
   flex: 0 0 auto;
-  width: clamp(190px, 26vw, 290px);
-  margin-right: clamp(-42px, -3.6vw, -22px);
+  width: clamp(205px, 27vw, 305px);
+  margin-right: clamp(-46px, -3.8vw, -24px);
   z-index: 3;
   pointer-events: none;
   opacity: 0;
@@ -1484,9 +1489,9 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 }
 .order-prop-glow {
   position: absolute;
-  inset: -14% -16%;
-  background: radial-gradient(60% 60% at 46% 52%, rgba(234, 178, 98, .22) 0%, rgba(155, 58, 46, .08) 46%, transparent 74%);
-  filter: blur(18px);
+  inset: -16% -18%;
+  background: radial-gradient(60% 60% at 48% 52%, rgba(238, 184, 102, .26) 0%, rgba(164, 62, 44, .10) 46%, transparent 74%);
+  filter: blur(20px);
   pointer-events: none;
 }
 .order-book {
@@ -1496,248 +1501,233 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   display: block;
   object-fit: contain;
   filter:
-    drop-shadow(0 26px 34px rgba(0, 0, 0, .74))
-    drop-shadow(0 8px 14px rgba(10, 6, 4, .56))
-    contrast(1.03) saturate(1.04);
+    drop-shadow(0 28px 38px rgba(0, 0, 0, .82))
+    drop-shadow(0 8px 16px rgba(8, 5, 4, .62))
+    contrast(1.04) saturate(1.05);
 }
 
-/* 右侧展开的朱丝栏宣纸笺（带底页叠影 + 三折痕光影 + 纸纤维质感） */
+/* 右侧暗漆丝绸鎏金戏单（去贴纸感、去硬框线、高质感东方叙事排版） */
 .order-slip {
   position: relative;
   flex: 1;
   min-width: 0;
   z-index: 2;
-  color: #241a13;
-  padding: 11px;
-  border-radius: 2px;
+  color: #f4e8d2;
+  border-radius: 3px;
+  overflow: hidden;
   background:
-    /* 暖灯从左上斜照 + 三折竖向微折痕 */
-    radial-gradient(88% 72% at 14% 10%, rgba(255, 249, 234, .46) 0%, rgba(255, 249, 234, 0) 64%),
-    linear-gradient(90deg,
-      rgba(90, 58, 28, .08) 0%,
-      transparent 4%,
-      transparent 31%,
-      rgba(74, 48, 24, .06) 33.2%,
-      rgba(255, 250, 238, .22) 33.8%,
-      transparent 36%,
-      transparent 64%,
-      rgba(74, 48, 24, .055) 66.5%,
-      rgba(255, 250, 238, .18) 67.2%,
-      transparent 69.5%,
-      rgba(86, 56, 28, .09) 100%
-    ),
-    linear-gradient(158deg, #f3e6ca 0%, #e8d5b0 54%, #dbc193 100%);
+    radial-gradient(92% 110% at 100% 0%, rgba(216, 184, 119, .08) 0%, transparent 56%),
+    linear-gradient(156deg, rgba(31, 22, 23, .95) 0%, rgba(19, 14, 17, .97) 56%, rgba(13, 10, 13, .98) 100%);
+  border: 1px solid rgba(216, 184, 119, .24);
   box-shadow:
-    0 34px 78px rgba(0, 0, 0, .76),
-    0 10px 24px rgba(0, 0, 0, .52),
-    inset 0 0 46px rgba(112, 74, 36, .20),
-    inset 0 1px 0 rgba(255, 250, 238, .55);
+    0 36px 84px rgba(0, 0, 0, .82),
+    0 10px 26px rgba(0, 0, 0, .56),
+    inset 0 1px 0 rgba(246, 226, 180, .14),
+    inset 0 0 60px rgba(8, 5, 8, .55);
   opacity: 0;
-  transform: translate3d(20px, 14px, 0) rotate(1.6deg) scale(.97);
+  transform: translate3d(20px, 12px, 0) scale(.98);
   transition: transform .62s cubic-bezier(.22, 1, .36, 1) .08s, opacity .48s ease .08s;
 }
 #sheet.on .order-slip {
   opacity: 1;
-  transform: translate3d(0, 0, 0) rotate(.5deg) scale(1);
+  transform: none;
 }
 
-/* 底页叠纸错角，增强物理厚重感 */
-.order-slip::before {
-  content: '';
+/* 左侧暖灯反光（与左侧折帖产生真实环境光衔接） */
+.order-slip-glow {
   position: absolute;
-  inset: 2px -4px -5px 6px;
-  z-index: -1;
-  border-radius: 2px;
-  background: linear-gradient(160deg, #cdb386, #b79969);
-  transform: rotate(-1.35deg);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, .62);
-  opacity: .88;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(54% 78% at 4% 50%, rgba(228, 170, 90, .15) 0%, rgba(164, 62, 44, .06) 44%, transparent 74%);
 }
 
-/* 宣纸纤维肌理叠加 */
+/* 极克制的丝绢微粒肌理 */
 .order-slip::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-radius: 2px;
   background-image: url('./assets/prop/paper.webp');
-  background-size: 360px 360px;
-  opacity: .44;
-  mix-blend-mode: multiply;
+  background-size: 320px 320px;
+  opacity: .06;
+  mix-blend-mode: overlay;
 }
 
-/* 朱丝栏双边内框 */
 .order-slip-inner {
   position: relative;
   z-index: 1;
-  padding: clamp(18px, 2.8vh, 26px) clamp(22px, 3vw, 34px) clamp(16px, 2.4vh, 22px) clamp(32px, 4.2vw, 50px);
-  border: 1.5px solid rgba(155, 58, 46, .46);
-  box-shadow: inset 0 0 0 3px rgba(243, 230, 202, .45), inset 0 0 0 4px rgba(155, 58, 46, .18);
+  padding: clamp(24px, 3.6vh, 36px) clamp(28px, 3.6vw, 44px) clamp(22px, 3.2vh, 30px) clamp(44px, 5vw, 62px);
 }
 
-/* 顶栏：时辰 + 急件号 */
+/* 仅保留右上与左下两枚纤细鎏金角饰，极简不堆砌 */
+.order-slip-inner::before,
+.order-slip-inner::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(216, 184, 119, .46);
+  border-style: solid;
+  pointer-events: none;
+}
+.order-slip-inner::before {
+  top: 12px; right: 12px;
+  border-width: 1px 1px 0 0;
+}
+.order-slip-inner::after {
+  bottom: 12px; left: 16px;
+  border-width: 0 0 1px 1px;
+}
+
+/* 顶栏：时辰 + 单号（无硬底线） */
 .order-meta-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid rgba(155, 58, 46, .20);
+  margin-bottom: clamp(10px, 1.6vh, 14px);
 }
 .sheet-card.order .sheet-kicker {
   margin: 0;
   font-size: clamp(11px, 1vw, 12.5px);
-  font-weight: 500;
-  letter-spacing: .28em;
-  color: #7d4532;
+  font-weight: 400;
+  letter-spacing: .32em;
+  color: rgba(216, 184, 119, .80);
 }
 .order-code {
   font-size: 11px;
-  letter-spacing: .24em;
-  color: rgba(132, 74, 52, .76);
+  letter-spacing: .28em;
+  color: rgba(216, 184, 119, .46);
   white-space: nowrap;
 }
 
-/* 标题 + 朱砂方印 */
+/* 标题 + 纤细古金回纹饰线 */
 .order-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: clamp(12px, 2vh, 18px);
-}
-.order-title-wrap {
-  flex: 1;
-  min-width: 0;
+  margin-bottom: clamp(16px, 2.4vh, 22px);
 }
 .order-head h2 {
   margin: 0;
   font-family: var(--title);
   font-weight: 400;
-  font-size: clamp(26px, 3vw, 36px);
-  line-height: 1.1;
-  letter-spacing: .28em;
-  color: #1c140e;
-  text-shadow: 0 1px 0 rgba(255, 250, 238, .55);
+  font-size: clamp(28px, 3.1vw, 38px);
+  line-height: 1.12;
+  letter-spacing: .26em;
+  color: #f8eed9;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, .75), 0 0 36px rgba(216, 184, 119, .14);
 }
-.order-sub-rule {
+.order-divider {
+  width: min(320px, 86%);
+  height: 12px;
+  margin-top: 12px;
+}
+.order-divider svg {
   display: block;
-  width: min(190px, 68%);
-  height: 1.5px;
-  margin-top: 10px;
-  background: linear-gradient(90deg, rgba(155, 58, 46, .72) 0%, rgba(176, 139, 79, .45) 55%, transparent 100%);
+  width: 100%;
+  height: 100%;
 }
 
-/* 朱砂落印（带真实盖章动画） */
-.order-stamp {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  font-family: var(--title);
-  font-size: 24px;
-  line-height: 1;
-  color: #9e3226;
-  border: 2px solid rgba(158, 50, 38, .82);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1.5px rgba(158, 50, 38, .28);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  opacity: 0;
-  transform: rotate(9deg) scale(1.42);
-}
-#sheet.on .order-stamp {
-  animation: orderStampIn .42s cubic-bezier(.18, .92, .28, 1.06) .32s forwards;
-}
-@keyframes orderStampIn {
-  0%   { opacity: 0; transform: rotate(15deg) scale(1.52); }
-  65%  { opacity: .92; transform: rotate(7deg) scale(.96); }
-  100% { opacity: .86; transform: rotate(8deg) scale(1); }
-}
-
-/* 正文朱丝栏明细 */
+/* 正文明细（无方框标签，纯留白与渐隐丝线排版） */
 .order-rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid rgba(155, 58, 46, .24);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .order-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 54px 1fr;
+  grid-template-columns: 58px 1fr;
   align-items: baseline;
-  gap: 12px;
-  padding: clamp(10px, 1.5vh, 13px) 8px;
-  border-bottom: 1px solid rgba(155, 58, 46, .16);
+  gap: 14px;
+  padding: clamp(11px, 1.6vh, 14px) 12px clamp(11px, 1.6vh, 14px) 14px;
   opacity: 0;
   transform: translateY(6px);
 }
+.order-row::after {
+  content: '';
+  position: absolute;
+  left: 14px; right: 0; bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 184, 119, .14) 0%, rgba(216, 184, 119, .04) 68%, transparent 100%);
+}
+.order-row:last-child::after { display: none; }
+
 #sheet.on .order-row {
-  animation: orderRowIn .44s cubic-bezier(.22, 1, .36, 1) calc(.18s + var(--i, 0) * .08s) forwards;
+  animation: orderRowIn .44s cubic-bezier(.22, 1, .36, 1) calc(.16s + var(--i, 0) * .08s) forwards;
 }
 @keyframes orderRowIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
+
+/* 末行关键关窍：极克制的朱砂鎏金微光竖锋，不贴红块贴纸 */
 .order-row.is-key {
-  background: linear-gradient(90deg, rgba(155, 58, 46, .08) 0%, rgba(155, 58, 46, .03) 72%, transparent 100%);
-  border-bottom-color: rgba(155, 58, 46, .28);
+  margin-top: 4px;
+  background: linear-gradient(90deg, rgba(186, 72, 50, .14) 0%, rgba(186, 72, 50, .04) 64%, transparent 100%);
+  border-radius: 2px;
+}
+.order-row.is-key::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 18%; bottom: 18%;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(216, 184, 119, .2), #d96b52 50%, rgba(216, 184, 119, .2));
+  box-shadow: 0 0 12px rgba(217, 107, 82, .55);
 }
 
 .ol-tag {
-  display: inline-block;
-  text-align: center;
-  padding: 1px 0;
-  font-size: 11px;
-  letter-spacing: .24em;
-  text-indent: .24em;
-  color: #8c4534;
-  border: 1px solid rgba(155, 58, 46, .34);
-  border-radius: 2px;
-  background: rgba(255, 250, 238, .34);
+  font-size: 11.5px;
+  letter-spacing: .30em;
+  color: rgba(216, 184, 119, .58);
+  white-space: nowrap;
 }
 .order-row.is-key .ol-tag {
-  color: #f8eedb;
-  background: rgba(155, 58, 46, .88);
-  border-color: rgba(155, 58, 46, .88);
+  color: #e4846b;
 }
 
 .ol-val {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
-  font-size: clamp(15px, 1.4vw, 17.5px);
+  gap: 2px 10px;
+  font-size: clamp(15.5px, 1.42vw, 18px);
   line-height: 1.75;
-  letter-spacing: .07em;
-  color: #291e16;
+  letter-spacing: .08em;
+  color: rgba(246, 236, 214, .92);
 }
 .ol-sep {
-  color: rgba(155, 58, 46, .46);
-  font-weight: 600;
+  color: rgba(216, 184, 119, .45);
 }
 .ol-emph {
-  color: #1c130d;
+  color: #fbf2de;
   font-weight: 500;
 }
 .order-row.is-key .ol-val,
 .order-row.is-key .ol-emph {
-  color: #7c2419;
-  font-weight: 600;
+  color: #f7dba0;
+  font-weight: 500;
+  text-shadow: 0 0 18px rgba(216, 168, 96, .22);
 }
 
-/* 底栏：朱批附言 + 落款印鉴 */
+/* 底栏：轻墨附言 + 落款 */
 .order-bottom {
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin-top: clamp(12px, 2vh, 18px);
-  padding-top: 12px;
-  border-top: 1px dashed rgba(155, 58, 46, .34);
+  margin-top: clamp(16px, 2.4vh, 22px);
+  padding-top: 14px;
+}
+.order-bottom::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 184, 119, .28) 0%, rgba(216, 184, 119, .10) 70%, transparent 100%);
 }
 .order-foot {
   margin: 0;
@@ -1745,53 +1735,28 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   align-items: baseline;
   gap: 8px;
   font-size: clamp(12.5px, 1.1vw, 13.5px);
-  line-height: 1.7;
-  letter-spacing: .08em;
-  color: #704e36;
+  line-height: 1.75;
+  letter-spacing: .10em;
+  color: rgba(232, 214, 184, .66);
 }
-.foot-tag {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  font-size: 10.5px;
-  line-height: 1;
-  color: #9b3a2e;
-  border: 1px solid rgba(155, 58, 46, .52);
-  border-radius: 2px;
+.foot-mark {
+  font-size: 10px;
+  color: rgba(216, 184, 119, .68);
 }
 .order-sign {
   flex: none;
   margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-family: var(--title);
   font-size: clamp(15px, 1.35vw, 17px);
-  letter-spacing: .24em;
-  color: #6d3326;
+  letter-spacing: .28em;
+  color: rgba(226, 194, 134, .82);
   white-space: nowrap;
-}
-.sign-chop {
-  font-style: normal;
-  display: inline-grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  font-family: var(--title);
-  font-size: 11px;
-  line-height: 1;
-  color: #f8ecd6;
-  background: rgba(155, 58, 46, .88);
-  border-radius: 2px;
-  transform: rotate(-6deg);
 }
 
 /* 暗调空间中的接单主按钮（与选章页暗金朱砂 CTA 一脉相承） */
 .sheet-card.order .sheet-actions {
   margin: 0;
-  padding-left: clamp(20px, 20vw, 252px);
+  padding-left: clamp(20px, 20vw, 258px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1807,13 +1772,14 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .order-kbd {
   font-size: 11.5px;
   letter-spacing: .22em;
-  color: rgba(232, 210, 170, .54);
+  color: rgba(232, 210, 170, .48);
   text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
 }
 
 .sheet-card.order .btn.primary.order-cta {
   position: relative;
   overflow: hidden;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 12px;
