@@ -163,6 +163,7 @@ async function boot() {
 
 function showTitle() {
   const t = qs('#title-screen');
+  delete t.dataset.go;
   t.hidden = false;
   void t.offsetWidth;
   t.classList.add('on');

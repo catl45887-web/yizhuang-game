@@ -2136,6 +2136,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   position: fixed;
   inset: 0;
   z-index: 48;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2310,10 +2311,10 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 }
 .bench-notes {
   position: fixed;
-  top: 76px;
-  left: 22px;
+  top: 216px;
+  right: 22px;
   z-index: 36;
-  width: min(300px, 84vw);
+  width: min(280px, 84vw);
   padding: 16px 18px;
   border: 1px solid rgba(226, 192, 130, 0.38);
   background: rgba(24, 19, 21, 0.92);

@@ -144,8 +144,8 @@ export function garmentSvg(chapter, c, tools = {}) {
     <g pointer-events="none">
       <polygon points="40,96 290,96 470,520 120,520" fill="url(#lampBeam)" opacity=".72"/>
       ${muddled ? `<rect x="${cx - halfW}" y="${shoulderY + 40}" width="${halfW * 2}" height="210" fill="rgba(220,188,128,.24)" filter="url(#muddle)"/>` : ''}
-      <text x="66" y="132" fill="#f3d28f" font-size="12" font-family="Noto Serif SC, serif" opacity=".92">
-        ${muddled ? '侧灯一打，花纹与底色挤成一片' : '侧灯清透，纹样层次分明'}
+      <text x="${cx}" y="520" text-anchor="middle" fill="#f3d28f" font-size="12.5" font-family="Noto Serif SC, serif" opacity=".95">
+        ${muddled ? '侧灯试照：花纹与底色挤成一片' : '侧灯试照：光影清透，纹样层次分明'}
       </text>
     </g>` : '';
 
