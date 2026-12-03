@@ -208,10 +208,15 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
   --dlg-accent-glow: rgba(184, 74, 57, .36);
   position: absolute; left: 0; right: 0; bottom: 0;
   width: 100%;
-  padding: clamp(68px, 11.5vh, 116px) clamp(28px, 7vw, 96px) clamp(24px, 4.6vh, 46px);
-  background:
-    radial-gradient(74% 115% at 50% 100%, rgba(10, 8, 13, .90) 0%, rgba(10, 8, 13, .52) 64%, rgba(10, 8, 13, 0) 100%),
-    linear-gradient(180deg, rgba(8, 6, 10, 0) 0%, rgba(9, 7, 12, .56) 36%, rgba(8, 6, 10, .90) 76%, rgba(6, 5, 8, .96) 100%);
+  padding: clamp(84px, 13vh, 136px) clamp(28px, 7vw, 96px) clamp(24px, 4.6vh, 46px);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 6, 10, 0) 0%,
+    rgba(8, 6, 10, .14) 20%,
+    rgba(9, 7, 12, .56) 44%,
+    rgba(8, 6, 10, .88) 76%,
+    rgba(6, 5, 8, .96) 100%
+  );
   opacity: 0;
   transform: translateY(8px);
   pointer-events: auto;
