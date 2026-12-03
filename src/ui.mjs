@@ -277,7 +277,7 @@ export class Hud {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'choice-btn';
-        btn.innerHTML = `<span class="cb-idx">${i + 1}</span><div class="cb-body"><b>${opt.label}</b>${opt.sub ? `<small>${opt.sub}</small>` : ''}</div>`;
+        btn.innerHTML = `<span class="cb-idx">${i + 1}</span><div class="cb-body"><b>${opt.label}</b></div>`;
         btn.onclick = () => pick(opt);
         list.appendChild(btn);
       });
