@@ -38,7 +38,12 @@ html, body {
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
-body { overflow: hidden; }
+body {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
 button { font-family: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 
 #app {

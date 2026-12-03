@@ -27,6 +27,20 @@
     "coin": null
   },
   "sfxVolume": 0.85,
-  "voice": {},
+  "voice": {
+    "阿喜:掌柜的，周师傅又卡在后台门口了。帽翅太长，袖子一抬也不利索。": "voice/ch1_01_axi.wav",
+    "周师傅:今晚是头场，来不及重做。你看看怎么改，既要过得了门，也别丢了台上的样子。": "voice/ch1_02_song.wav",
+    "阿喜:单子在这儿。咱们先量门，再动衣服。": "voice/ch1_03_axi.wav",
+    "周师傅:手到眉了，袖口不揪。": "voice/ch1_fit_ok.wav",
+    "周师傅:袖根还是压手，再收一点。": "voice/ch1_fit_no.wav",
+    "阿喜:过去了，翅没碰到帘子。": "voice/ch1_door_ok.wav",
+    "阿喜:帽翅碰帘了，换短一档试试。": "voice/ch1_door_no.wav",
+    "周师傅:这回跟得上，下摆自己回来了。": "voice/ch1_turn_ok.wav",
+    "周师傅:下摆慢了一拍，把系法改在腰后。": "voice/ch1_turn_no.wav",
+    "阿喜:灯从侧面来，花一层层退得开。": "voice/ch1_light_ok.wav",
+    "阿喜:灯下纹样和衣身挤成一片，换个绣法。": "voice/ch1_light_no.wav",
+    "天女:我一回身，绸尾总慢半拍，还会扫到右边的花篮。你帮我把长度和固定点调一下。": "voice/ch2_01_dancer.wav",
+    "阿喜:先在案上试一遍，再去台口看轨迹。": "voice/ch2_02_axi.wav"
+  },
   "voiceVolume": 0.95
 }
