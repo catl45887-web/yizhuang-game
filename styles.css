@@ -24,7 +24,14 @@
   --shadow: 0 22px 60px rgba(8, 6, 11, .6);
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+img, svg, canvas {
+  -webkit-user-drag: none;
+}
 [hidden] { display: none !important; }
 
 html, body {
@@ -37,14 +44,12 @@ html, body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
+  cursor: default;
 }
 body {
   overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: default;
 }
-button { font-family: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button, [role="button"] { font-family: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 
 #app {
   position: fixed; inset: 0;
@@ -555,6 +560,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
   margin: -23px 0 0 -23px;
   border-radius: 50%;
   pointer-events: auto;
+  cursor: pointer;
   background: radial-gradient(circle, rgba(246, 226, 180, .30) 0%, rgba(246, 226, 180, .06) 55%, transparent 72%);
   border: 1px solid rgba(246, 226, 180, .45);
   box-shadow: 0 0 18px rgba(246, 226, 180, .3);
@@ -1174,7 +1180,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
 body.bench-on #clue-hit { display: none; }
 
 /* ------------------------------------------------------------------ 势点 */
-#silk-layer { position: absolute; inset: 0; z-index: 15; }
+#silk-layer { position: absolute; inset: 0; z-index: 15; cursor: grab; touch-action: none; }
+#silk-layer:active { cursor: grabbing; }
 .silk-bg {
   position: absolute; inset: 0;
   background-size: cover; background-position: center;
@@ -2402,6 +2409,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   justify-content: center;
   padding-bottom: 44px;
   pointer-events: auto;
+  cursor: pointer;
   opacity: 0;
   transition: opacity 0.18s ease;
 }
