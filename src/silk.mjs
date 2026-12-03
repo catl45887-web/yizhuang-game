@@ -411,4 +411,19 @@ export class Silk {
     this._resolve = null;
     resolve?.({...res, kind});
   }
+
+  close() {
+    cancelAnimationFrame(this._raf);
+    cancelAnimationFrame(this._rafDraw);
+    this.dragging = false;
+    this.startedDrag = false;
+    this.done = true;
+    this.drumT = -1;
+    this.tip.hidden = true;
+    this.meter.hidden = true;
+    this.handle.hidden = true;
+    this.words.hidden = true;
+    this.layer.hidden = true;
+    this._resolve = null;
+  }
 }
