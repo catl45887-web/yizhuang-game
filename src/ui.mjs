@@ -294,3 +294,31 @@ export class Hud {
     });
   }
 }
+
+// 全局猫眼丝绒流光（Cat-Eye Velvet Sheen）：鼠标滑过任意统一按钮/牌匾时，实时驱动表面珠光与边缘流光。
+const CATEYE_SEL = '.title-cta, #prompt, .order-cta, .choice-btn, .btn.primary, .btn.line, .dlog-close, .ib-go, .mkt-card';
+let lastCatEyeEl = null;
+
+document.addEventListener('pointermove', (e) => {
+  const el = e.target?.closest?.(CATEYE_SEL) ?? null;
+  if (lastCatEyeEl && lastCatEyeEl !== el) {
+    lastCatEyeEl.classList.remove('cateye-on');
+  }
+  lastCatEyeEl = el;
+  if (!el || el.disabled) return;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  const rx = (e.clientX - r.left) / r.width;
+  const ry = (e.clientY - r.top) / r.height;
+  el.style.setProperty('--mx', (rx * 100).toFixed(2) + '%');
+  el.style.setProperty('--my', (ry * 100).toFixed(2) + '%');
+  el.style.setProperty('--ang', (104 + (rx - 0.5) * 34).toFixed(1) + 'deg');
+  el.classList.add('cateye-on');
+}, {passive: true});
+
+document.addEventListener('pointerleave', () => {
+  if (lastCatEyeEl) {
+    lastCatEyeEl.classList.remove('cateye-on');
+    lastCatEyeEl = null;
+  }
+});

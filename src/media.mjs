@@ -14,16 +14,10 @@ export const MEDIA = {
 
 const VW = 1280, VH = 720;
 
-// 片头同步旁白（补齐 00:07-00:18 无声历史字幕）与缺失字幕（补齐 00:23-00:31 神秘客对白）
-const OPENING_AUDIO_CUES = [
-  {at: 6.3, src: 'assets/audio/opening/open_01.wav', rate: 1.22},
-  {at: 10.5, src: 'assets/audio/opening/open_02.wav', rate: 1.18},
-  {at: 14.1, src: 'assets/audio/opening/open_03.wav', rate: 1.25},
-];
+// 片头：保留原片留白与神秘客原声，仅补齐开头 00:00 无字幕的女声独白
+const OPENING_AUDIO_CUES = [];
 const OPENING_SUB_CUES = [
   {start: 0.2, end: 3.4, text: '要真的……能飞起来。'},
-  {start: 23.0, end: 26.6, text: '掌柜不在？……那正好。'},
-  {start: 27.0, end: 30.8, text: '这件活，别往外说。三天后，我来取。'},
 ];
 
 export class Cinema {
