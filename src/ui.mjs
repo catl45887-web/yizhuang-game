@@ -209,4 +209,58 @@ export class Hud {
     this.closeLog();
     this.dialog.hidden = true;
   }
+
+  // 关键节点态度抉择（宣纸暗金抉择签，支持 1/2 快捷键与点击）
+  choose(promptText, options) {
+    return new Promise((resolve) => {
+      let host = qs('#choice-layer');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'choice-layer';
+        this.root.appendChild(host);
+      }
+      host.innerHTML = '';
+      host.hidden = false;
+      const box = document.createElement('div');
+      box.className = 'choice-box';
+      const p = document.createElement('p');
+      p.className = 'choice-prompt';
+      p.textContent = promptText;
+      box.appendChild(p);
+      const list = document.createElement('div');
+      list.className = 'choice-list';
+
+      let done = false;
+      const pick = (opt) => {
+        if (done) return;
+        done = true;
+        removeEventListener('keydown', onKey);
+        sfx.pluck?.(false);
+        host.classList.remove('on');
+        setTimeout(() => {
+          host.hidden = true;
+          host.innerHTML = '';
+          resolve(opt);
+        }, 200);
+      };
+
+      options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn';
+        btn.innerHTML = `<span class="cb-idx">${i + 1}</span><div class="cb-body"><b>${opt.label}</b>${opt.sub ? `<small>${opt.sub}</small>` : ''}</div>`;
+        btn.onclick = () => pick(opt);
+        list.appendChild(btn);
+      });
+      box.appendChild(list);
+      host.appendChild(box);
+      requestAnimationFrame(() => host.classList.add('on'));
+
+      const onKey = (e) => {
+        if (e.key === '1' && options[0]) { e.preventDefault(); pick(options[0]); }
+        else if (e.key === '2' && options[1]) { e.preventDefault(); pick(options[1]); }
+      };
+      addEventListener('keydown', onKey);
+    });
+  }
 }

@@ -1,6 +1,6 @@
 // 纸面：急帖、结算、衣谱、暂停、终局报纸。
 import {el, qs} from './util.mjs';
-import {CARDS, TEXT} from './data.mjs';
+import {CARDS, TEXT, SYNERGIES} from './data.mjs';
 import {manifest} from './assets.mjs';
 
 const asset = p => new URL('../assets/' + p, import.meta.url).href;
@@ -150,7 +150,7 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
 
 // ------------------------------------------------------------------ 结算
 export function showResult(args) {
-  const {seal, title, body, grade, rows, clueCount, clueTotal, onNext, nextLabel, archive} = args;
+  const {seal, title, body, grade, rows, clueCount, clueTotal, synergies = [], rhythmText = '', onNext, nextLabel, archive} = args;
   const stamp = el('div', {class: 'big-seal', text: seal});
   const list = el('ul', {class: 'verdicts'});
   for (const r of rows) {
@@ -159,6 +159,19 @@ export function showResult(args) {
       el('span', {text: r.text}),
       el('i', {class: 'mark', text: r.ok ? '合' : '未'})));
   }
+
+  let synStrip = null;
+  if (synergies.length || rhythmText) {
+    synStrip = el('div', {class: 'result-syns'});
+    for (const s of synergies) {
+      synStrip.append(el('span', {class: `syn-badge tier-${s.tier}`, title: s.desc},
+        el('i', {text: s.tier === 'crimson' ? '险' : '韵'}),
+        el('b', {text: s.name}),
+      ));
+    }
+    if (rhythmText) synStrip.append(el('span', {class: 'result-rhythm', text: rhythmText}));
+  }
+
   const card = el('div', {class: 'sheet-card result'},
     el('div', {class: 'result-head'},
       stamp,
@@ -166,8 +179,9 @@ export function showResult(args) {
         el('p', {class: 'sheet-kicker', text: '这一单，到此为止'}),
         el('h2', {text: title}),
         el('p', {class: 'result-body', text: body})),
-      el('div', {class: 'grade-seal', title: `评级 ${grade}`},
-        el('em', {text: grade}), el('small', {text: '等' }))),
+      el('div', {class: `grade-seal${grade === 'S+' ? ' is-legend' : ''}`, title: `评级 ${grade}`},
+        el('em', {text: grade}), el('small', {text: grade === 'S+' ? '满堂' : '等' }))),
+    synStrip,
     list,
     el('div', {class: 'sheet-actions'},
       el('p', {class: 'clue-count', text: `彩蛋 ${clueCount} / ${clueTotal}`}),
@@ -181,7 +195,8 @@ export function showResult(args) {
   mount(card);
 }
 
-export function showArchive({found, cards, clues, onClose}) {
+export function showArchive({found, cards, clues, synergies = [], onClose}) {
+  const foundIds = Array.isArray(found) ? found : [...(found?.ch1 ?? []), ...(found?.ch2 ?? [])];
   const body = el('div', {class: 'archive-body'});
   const tabs = el('div', {class: 'tabs'});
   const views = {
@@ -205,10 +220,40 @@ export function showArchive({found, cards, clues, onClose}) {
       }
       return wrap;
     },
+    理: () => {
+      const wrap = el('div', {class: 'syn-grid'});
+      wrap.append(el('p', {class: 'syn-count', text: `已悟衣理词条 · ${synergies.length} / ${SYNERGIES.length}（在裁衣案尝试不同搭配即可点亮）`}));
+      const grid = el('div', {class: 'syn-list'});
+      for (const s of SYNERGIES) {
+        const got = synergies.includes(s.id);
+        const card = el('article', {class: `syn-card tier-${s.tier}${got ? '' : ' locked'}`});
+        if (got) {
+          card.append(
+            el('div', {class: 'sc-head'},
+              el('span', {class: 'sc-ch', text: s.chapter === 1 ? '官衣' : '舞衣'}),
+              el('h3', {text: s.name}),
+            ),
+            el('p', {class: 'sc-recipe', text: s.recipe}),
+            el('p', {class: 'sc-desc', text: s.desc}),
+          );
+        } else {
+          card.append(
+            el('div', {class: 'sc-head'},
+              el('span', {class: 'sc-ch', text: s.chapter === 1 ? '官衣' : '舞衣'}),
+              el('h3', {text: '未悟 · 秘理'}),
+            ),
+            el('p', {class: 'sc-desc', text: s.chapter === 1 ? '试配第一章布料、纸样、系法或帽翅。' : '试配第二章袖长、绸长、固定点与轻重。'}),
+          );
+        }
+        grid.append(card);
+      }
+      wrap.append(grid);
+      return wrap;
+    },
     记: () => {
       const wrap = el('div', {class: 'note-list'});
       const all = [...(clues.ch1 ?? []), ...(clues.ch2 ?? [])];
-      const got = all.filter(c => found.includes(c.id));
+      const got = all.filter(c => foundIds.includes(c.id));
       if (!got.length) wrap.append(el('p', {class: 'empty', text: '还没有找到什么。案上、帘后、布样背面，都值得看一眼。'}));
       for (const c of got) {
         const art = el('article', {class: 'note'});
