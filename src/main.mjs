@@ -13,6 +13,7 @@ import {showOrder, showResult, showEnding, showPause, showArchive, closeSheet} f
 import {sfx, unlock, startAmbient, setSound, setMusic, duck, setMood} from './audio.mjs';
 import {TEXT, CLUES, DEFAULT_CH1, DEFAULT_CH2, INSPECT_SPOTS, CHOICES, judge1, params2} from './data.mjs';
 import {runBeatPrompt} from './rhythm.mjs';
+import {runEndlessMode, hideRogueBar} from './roguelike.mjs';
 
 const SAVE = 'yizhuang-v6';
 const SP = (who, pose) => `sprite/${who}_${pose}.webp`;
@@ -230,6 +231,14 @@ function startChapter(id) {
     game.progress.ch2 = {...(game.progress.ch2 ?? {}), started: true};
     save();
     runChapter2();
+  } else if (id === 'ch3') {
+    game.progress.ch3 = {...(game.progress.ch3 ?? {}), started: true};
+    save();
+    runEndlessMode({
+      stage, hud, bench, game, save, toast,
+      onRecordSynergy: recordSynergy,
+      onExit: () => openChapters(),
+    });
   }
 }
 
@@ -882,6 +891,7 @@ function resetGame() {
   game.tries = 0;
   game.lastSilk = null;
   bench.close();
+  hideRogueBar();
   qs('#silk-layer').hidden = true;
   closeLedger();
   closeSheet();

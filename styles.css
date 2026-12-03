@@ -2583,3 +2583,168 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .syn-card h3 { margin: 0; font-size: 15px; color: #362417; }
 .syn-card .sc-recipe { margin: 0; font-size: 12px; color: #8c4828; font-weight: 600; }
 .syn-card .sc-desc { margin: 0; font-size: 12px; line-height: 1.5; color: #543e2c; }
+
+
+/* ==========================================================================
+   方案 C：百戏衣庄 · 经营肉鸽 HUD 条 & 西草市集秘宝采买
+   ========================================================================== */
+.cine-endless-rec {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: rgba(238, 206, 146, 0.86);
+  letter-spacing: 0.1em;
+}
+
+#rogue-bar {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px 6px 18px;
+  border: 1px solid rgba(226, 190, 126, 0.42);
+  background: rgba(18, 13, 18, 0.88);
+  backdrop-filter: blur(8px);
+  color: #f4e2be;
+  font-family: "Noto Serif SC", serif;
+  font-size: 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+  white-space: nowrap;
+}
+.rb-day { color: #e8be6c; font-weight: 700; letter-spacing: 0.1em; }
+.rb-silver { color: #f6e7c4; letter-spacing: 0.06em; }
+.rb-rep { display: inline-flex; gap: 5px; }
+.rep-seal {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(226, 190, 126, 0.28);
+  color: rgba(230, 210, 180, 0.28);
+}
+.rep-seal.lit {
+  border-color: #d8523c;
+  background: rgba(186, 52, 36, 0.82);
+  color: #fff2de;
+}
+.rb-streak {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(226, 168, 66, 0.22);
+  border: 1px solid rgba(242, 198, 108, 0.65);
+  color: #ffe094;
+  font-size: 12px;
+}
+.rb-relics { display: inline-flex; gap: 4px; }
+.rb-relic {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(226, 190, 126, 0.55);
+  background: rgba(216, 164, 72, 0.2);
+  color: #f8e2b2;
+  cursor: help;
+}
+.rb-relic.tier-crimson { border-color: #d95d46; background: rgba(184, 54, 38, 0.3); color: #ffd4c8; }
+.rb-relic.tier-jade { border-color: #7cc092; background: rgba(74, 134, 98, 0.28); color: #d7f2df; }
+.rb-quit {
+  margin-left: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(226, 190, 126, 0.32);
+  background: transparent;
+  color: rgba(240, 222, 192, 0.82);
+  font-family: "Noto Serif SC", serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rb-quit:hover { border-color: #e8be6c; color: #fff5e0; }
+
+/* 西草市集：3 选 1 秘宝采买 */
+#market-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 52;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, rgba(22, 16, 20, 0.78), rgba(10, 8, 12, 0.92));
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+#market-layer.on { opacity: 1; }
+.mkt-box {
+  width: min(820px, 94vw);
+  padding: 28px 30px;
+  border: 1px solid rgba(228, 192, 128, 0.42);
+  background: linear-gradient(180deg, rgba(28, 22, 25, 0.96), rgba(16, 12, 17, 0.98));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  color: #f4e4c4;
+  font-family: "Noto Serif SC", serif;
+  text-align: center;
+}
+.mkt-kicker { margin: 0 0 6px; font-size: 12px; color: #d8ac62; letter-spacing: 0.18em; }
+.mkt-box h2 { margin: 0 0 8px; font-size: 26px; letter-spacing: 0.14em; color: #fff1d4; }
+.mkt-sub { margin: 0 0 22px; font-size: 13.5px; color: rgba(238, 220, 188, 0.78); }
+.mkt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+@media (max-width: 720px) { .mkt-grid { grid-template-columns: 1fr; } }
+.mkt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  border: 1px solid rgba(226, 190, 126, 0.32);
+  background: rgba(255, 244, 220, 0.04);
+  color: #f6e7c8;
+  font-family: "Noto Serif SC", serif;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.mkt-card:hover:not(:disabled) {
+  transform: translateY(-4px);
+  border-color: #f3ce84;
+  background: rgba(220, 168, 76, 0.14);
+}
+.mkt-card.tier-crimson { border-color: rgba(218, 86, 64, 0.45); }
+.mkt-card.tier-jade { border-color: rgba(124, 192, 146, 0.42); }
+.mkt-card.bought { opacity: 0.56; border-style: dashed; cursor: default; }
+.mkt-card.poor { opacity: 0.46; cursor: not-allowed; }
+.mkt-card .mc-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(235, 198, 124, 0.65);
+  background: rgba(214, 162, 74, 0.18);
+  color: #ffe29e;
+  font-size: 20px;
+  font-weight: 700;
+}
+.mkt-card .mc-name { font-size: 16px; letter-spacing: 0.08em; }
+.mkt-card .mc-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: rgba(238, 222, 194, 0.8); flex: 1; }
+.mkt-card .mc-price {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 192, 118, 0.48);
+  font-size: 12px;
+  color: #f2cf84;
+}
+.mkt-actions { display: flex; justify-content: center; }
