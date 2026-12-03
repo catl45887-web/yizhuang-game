@@ -95,12 +95,11 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
     rows.append(li);
   });
 
-  // 纤细古金回纹分隔饰线（替代生硬横线）
-  const divider = el('div', {
-    class: 'order-divider',
-    'aria-hidden': 'true',
-    html: `<svg viewBox="0 0 360 12" preserveAspectRatio="none"><defs><linearGradient id="og" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#d8b877" stop-opacity="0.72"/><stop offset="55%" stop-color="#d8b877" stop-opacity="0.28"/><stop offset="100%" stop-color="#d8b877" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="6" x2="360" y2="6" stroke="url(#og)" stroke-width="1"/><path d="M0 6 L6 2.5 L12 6 L6 9.5 Z" fill="#c99b56" fill-opacity="0.82"/></svg>`,
-  });
+  // 纤细古金菱钻渐隐饰线（CSS 渲染，杜绝零高 SVG 渐变不显问题）
+  const divider = el('div', {class: 'order-divider', 'aria-hidden': 'true'},
+    el('span', {class: 'od-diamond'}),
+    el('span', {class: 'od-line'}),
+  );
 
   // 右侧暗漆丝绸质感戏单卡（不重复出现「急」字）
   const slip = el('div', {class: 'order-slip'},

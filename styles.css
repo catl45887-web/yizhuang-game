@@ -1463,7 +1463,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 .order-stage {
   position: relative;
   z-index: 2;
-  width: min(920px, 92vw);
+  width: min(860px, 84vw);
   display: flex;
   flex-direction: column;
   gap: clamp(18px, 3vh, 26px);
@@ -1622,14 +1622,24 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   text-shadow: 0 4px 20px rgba(0, 0, 0, .75), 0 0 36px rgba(216, 184, 119, .14);
 }
 .order-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: min(320px, 86%);
-  height: 12px;
   margin-top: 12px;
 }
-.order-divider svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.order-divider .od-diamond {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: rgba(216, 184, 119, .86);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px rgba(216, 184, 119, .45);
+}
+.order-divider .od-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(216, 184, 119, .62) 0%, rgba(216, 184, 119, .20) 58%, transparent 100%);
 }
 
 /* 正文明细（无方框标签，纯留白与渐隐丝线排版） */
