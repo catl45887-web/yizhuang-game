@@ -2066,17 +2066,15 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
   .order-v-era, .order-kbd { display: none; }
   .sheet-card.order { padding: 12px 22px; }
   .order-stage { gap: 10px; width: min(760px, 94vw); }
-  .order-prop { width: 148px; margin-right: -22px; }
-  .order-slip { padding: 7px; }
-  .order-slip-inner { padding: 10px 16px 10px 26px; }
-  .order-meta-bar { padding-bottom: 5px; margin-bottom: 6px; }
-  .order-head { margin-bottom: 6px; }
-  .order-head h2 { font-size: 20px; }
-  .order-sub-rule { margin-top: 5px; }
-  .order-stamp { width: 34px; height: 34px; font-size: 18px; }
-  .order-row { padding: 5px 6px; grid-template-columns: 46px 1fr; gap: 8px; }
+  .order-prop { width: 152px; margin-right: -24px; }
+  .order-slip-inner { padding: 14px 20px 14px 32px; }
+  .order-meta-bar { margin-bottom: 6px; }
+  .order-head { margin-bottom: 8px; }
+  .order-head h2 { font-size: 21px; }
+  .order-divider { margin-top: 6px; }
+  .order-row { padding: 6px 8px 6px 10px; grid-template-columns: 46px 1fr; gap: 8px; }
   .ol-val { font-size: 13px; line-height: 1.5; }
-  .order-bottom { margin-top: 7px; padding-top: 7px; }
+  .order-bottom { margin-top: 8px; padding-top: 8px; }
   .order-foot { font-size: 11px; }
   .order-sign { font-size: 13px; }
   .sheet-card.order .sheet-actions { padding-left: 0; justify-content: flex-end; }
