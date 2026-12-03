@@ -171,6 +171,8 @@ function ensureRogueBar() {
 function renderRogueBar(run, onQuit) {
   const bar = ensureRogueBar();
   bar.hidden = false;
+  const stepsEl = qs('#steps');
+  if (stepsEl) stepsEl.hidden = true;
   bar.innerHTML = '';
   const seals = [];
   for (let i = 0; i < 3; i++) {
@@ -181,23 +183,26 @@ function renderRogueBar(run, onQuit) {
     const r = RELICS.find((x) => x.id === rid);
     if (r) relicWrap.append(el('span', {class: `rb-relic tier-${r.tier}`, text: r.icon, title: `${r.name}：${r.desc}`}));
   }
-  bar.append(
+  const parts = [
     el('span', {class: 'rb-day', text: `第 ${run.day} 单`}),
     el('span', {class: 'rb-silver', text: `银元 ${run.silver} 两`}),
     el('div', {class: 'rb-rep'}, ...seals),
     run.streak >= 2 ? el('span', {class: 'rb-streak', text: `连彩 ×${run.streak}`}) : null,
     relicWrap,
     el('button', {class: 'rb-quit', type: 'button', text: '暂存收摊', onclick: () => onQuit?.()}),
-  );
+  ].filter(Boolean);
+  bar.append(...parts);
 }
 
 export function hideRogueBar() {
   const bar = qs('#rogue-bar');
   if (bar) bar.hidden = true;
+  const stepsEl = qs('#steps');
+  if (stepsEl) stepsEl.hidden = false;
 }
 
 // ------------------------------------------------------------------ 西草市市集（3 选 1 采买弹窗）
-function openMarket(run) {
+function openMarket(run, onQuit) {
   return new Promise((resolve) => {
     let host = qs('#market-layer');
     if (!host) {
@@ -230,7 +235,7 @@ function openMarket(run) {
             if (r.consumable) run.rep = Math.min(3, run.rep + 1);
             else run.relics.push(r.id);
             sfx.coin?.();
-            renderRogueBar(run);
+            renderRogueBar(run, onQuit);
             draw();
           },
         },
@@ -492,7 +497,7 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
     if (aborted || isGameOver) break;
 
     // 6. 西草市集 3 选 1 秘宝升级
-    await openMarket(run);
+    await openMarket(run, quit);
     if (aborted) break;
     run.day += 1;
   }

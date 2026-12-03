@@ -2700,7 +2700,8 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
    方案 C：百戏衣庄 · 经营肉鸽 HUD 条 & 西草市集秘宝采买
    ========================================================================== */
 .cine-endless-rec {
-  margin: 8px 0 0;
+  margin: 0 0 0 16px;
+  align-self: center;
   font-size: 12.5px;
   color: rgba(238, 206, 146, 0.86);
   letter-spacing: 0.1em;
@@ -2708,7 +2709,7 @@ body.cinema-on #hud, body.cinema-on #ledger, body.cinema-on #bench { pointer-eve
 
 #rogue-bar {
   position: fixed;
-  top: 56px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 42;
