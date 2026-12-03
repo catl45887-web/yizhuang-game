@@ -107,8 +107,11 @@
   <div id="toast" hidden></div>
 
   <div id="cinema" hidden>
-    <video id="cinema-video" playsinline preload="auto"></video>
-    <div id="cinema-poster" aria-hidden="true"></div>
+    <div class="cinema-stage">
+      <video id="cinema-video" playsinline preload="auto"></video>
+      <div id="cinema-poster" aria-hidden="true"></div>
+      <button id="cinema-skip" class="cine-btn cine-skip-btn" aria-label="跳过视频">跳过 ▸</button>
+    </div>
     <div id="cinema-err" hidden>
       <p>片子没放出来。</p>
       <button class="btn line" id="cinema-replay">重新播放</button>
@@ -117,7 +120,6 @@
       <button id="cinema-play" class="cine-btn">暂停</button>
       <button id="cinema-mute" class="cine-btn">静音</button>
     </div>
-    <button id="cinema-skip" class="cine-btn cine-skip-btn" aria-label="跳过片头">跳过 ▸</button>
   </div>
 
   <div id="ledger" hidden>
