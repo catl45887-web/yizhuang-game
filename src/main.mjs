@@ -787,15 +787,15 @@ async function runChapter2() {
   stage.dust(18, {top: true, color: '238,206,168'});
   setMood('shop');
   placeClues('dusk', 'ch2');
-  await preload([SP('dancer', 'stand'), SP('axi', 'greet')]);
+  await preload([SP('envoy', 'stand'), SP('axi', 'greet')]);
   setBusy(true);
 
   const axi = stage.sprite('axi', SP('axi', 'greet'), {x: 604, ground: 748, scale: 470, alpha: 0});
   await anim(560, (k) => { axi.alpha = k; });
-  const dancer = stage.sprite('dancer', SP('dancer', 'stand'), {x: 1160, ground: 806, scale: 560, alpha: 0});
+  const envoy = stage.sprite('envoy', SP('envoy', 'stand'), {x: 1160, ground: 760, scale: 525, alpha: 0});
   await anim(900, (k) => {
-    dancer.x = lerp(1160, 1004, ease.out(k));
-    dancer.alpha = clamp(k * 1.5, 0, 1);
+    envoy.x = lerp(1160, 992, ease.out(k));
+    envoy.alpha = clamp(k * 1.5, 0, 1);
   });
   await sayAll(TEXT.ch2.enter);
   hud.hush();

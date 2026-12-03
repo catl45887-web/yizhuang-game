@@ -5,6 +5,7 @@ import {playVoice, stopVoice, setDialogueDuck, sfx} from './audio.mjs';
 const SPEAKER_META = {
   '阿喜': {role: '西草市衣庄 · 伙计', seal: '伙', tone: 'axi'},
   '周师傅': {role: '广和楼 · 老生', seal: '生', tone: 'zhou'},
+  '来客': {role: '匿名戏班 · 助手', seal: '客', tone: 'envoy'},
   '天女': {role: '《天女散花》· 旦角', seal: '旦', tone: 'tiannv'},
   '掌柜': {role: '西草市衣庄 · 掌柜', seal: '庄', tone: 'host'},
 };

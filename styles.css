@@ -331,6 +331,7 @@ button, [role="button"] { font-family: inherit; color: inherit; cursor: pointer;
 /* 角色专属印色 */
 .dialog[data-tone="axi"]    { --dlg-accent: #c45340; --dlg-accent-bg: rgba(158, 54, 40, .90); --dlg-accent-glow: rgba(196, 83, 64, .34); }
 .dialog[data-tone="zhou"]   { --dlg-accent: #cfa660; --dlg-accent-bg: rgba(142, 104, 46, .88); --dlg-accent-glow: rgba(207, 166, 96, .34); }
+.dialog[data-tone="envoy"]  { --dlg-accent: #7da692; --dlg-accent-bg: rgba(66, 102, 86, .88); --dlg-accent-glow: rgba(125, 166, 146, .34); }
 .dialog[data-tone="tiannv"] { --dlg-accent: #b8c8db; --dlg-accent-bg: rgba(84, 104, 128, .86); --dlg-accent-glow: rgba(184, 200, 219, .32); }
 .dialog[data-tone="host"]   { --dlg-accent: #c29552; --dlg-accent-bg: rgba(138, 96, 44, .88); --dlg-accent-glow: rgba(194, 149, 82, .34); }
 
@@ -582,6 +583,7 @@ button, [role="button"] { font-family: inherit; color: inherit; cursor: pointer;
 }
 .dlog-item.tone-axi    { border-left-color: #c95844; }
 .dlog-item.tone-zhou   { border-left-color: #d8b068; }
+.dlog-item.tone-envoy  { border-left-color: #7da692; }
 .dlog-item.tone-tiannv { border-left-color: #c8d6e6; }
 .dlog-who {
   font-family: var(--title);
