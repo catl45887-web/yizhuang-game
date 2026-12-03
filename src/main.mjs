@@ -130,7 +130,7 @@ function anim(ms, fn) {
 function clickToContinue(label = '继续') {
   const btn = qs('#prompt');
   btn.hidden = false;
-  btn.textContent = '▾';
+  btn.innerHTML = `<span class="prompt-label">${label}</span><span class="prompt-arrow" aria-hidden="true">▸</span>`;
   btn.setAttribute('aria-label', label);
   btn.title = label;
   return new Promise((res) => {

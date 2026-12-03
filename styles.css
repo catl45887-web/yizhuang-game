@@ -633,23 +633,53 @@ button, [role="button"] { font-family: inherit; color: inherit; cursor: pointer;
 #caption.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 #caption.beat { top: 24%; font-size: clamp(14px, 1.45vw, 18px); letter-spacing: .38em; }
 
-/* 继续：极简金菱形提示 */
+/* 继续 / 登台主行动按钮：朱砂鎏金醒目戏牌，一眼聚焦 */
 #prompt {
-  position: absolute; left: 50%; bottom: clamp(46px, 8vh, 84px);
+  position: absolute; left: 50%; bottom: clamp(44px, 7.6vh, 80px);
   transform: translateX(-50%);
-  width: 42px; height: 42px;
-  display: grid; place-items: center;
-  font-size: 14px;
-  color: #edd29d;
-  border: 1px solid rgba(216, 184, 119, .42);
-  border-radius: 50%;
-  background: rgba(12, 9, 16, .58);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
-  animation: bob 1.8s ease-in-out infinite;
-  z-index: 8;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 13px 30px 13px 34px;
+  font-family: var(--title);
+  font-size: clamp(16px, 1.55vw, 20px);
+  letter-spacing: .28em;
+  color: #fff7e6;
+  border: 1px solid rgba(244, 210, 144, .82);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(176, 62, 46, .95) 0%, rgba(128, 38, 28, .97) 100%);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, .68),
+    0 0 26px rgba(216, 166, 92, .38),
+    inset 0 1px 0 rgba(255, 240, 206, .35),
+    inset 0 0 0 3px rgba(68, 18, 14, .42);
+  text-shadow: 0 1px 6px rgba(30, 8, 6, .75);
+  white-space: nowrap;
+  z-index: 26;
+  transition: transform .22s ease, box-shadow .22s ease, background .22s ease, border-color .22s ease;
+  animation: promptGlow 2.2s ease-in-out infinite;
 }
-#prompt:hover { border-color: var(--gold-2); color: #fff8e6; background: rgba(216, 184, 119, .14); }
+#prompt .prompt-arrow {
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #fae1a8;
+  transition: transform .22s ease;
+}
+#prompt:hover {
+  transform: translateX(-50%) translateY(-2px);
+  border-color: #ffe8b5;
+  background: linear-gradient(180deg, rgba(196, 72, 54, .98) 0%, rgba(144, 44, 32, .98) 100%);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, .74),
+    0 0 36px rgba(242, 200, 122, .56),
+    inset 0 1px 0 rgba(255, 246, 224, .5),
+    inset 0 0 0 3px rgba(78, 22, 16, .38);
+}
+#prompt:hover .prompt-arrow { transform: translateX(3px); }
+#prompt:active { transform: translateX(-50%) translateY(0); }
+@keyframes promptGlow {
+  0%, 100% { box-shadow: 0 12px 34px rgba(0, 0, 0, .68), 0 0 20px rgba(216, 166, 92, .30), inset 0 1px 0 rgba(255, 240, 206, .35), inset 0 0 0 3px rgba(68, 18, 14, .42); }
+  50%      { box-shadow: 0 14px 38px rgba(0, 0, 0, .72), 0 0 34px rgba(242, 202, 126, .58), inset 0 1px 0 rgba(255, 244, 218, .48), inset 0 0 0 3px rgba(68, 18, 14, .42); }
+}
 
 /* ------------------------------------------------------------------ 线索与提示 */
 #clue-hit { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
