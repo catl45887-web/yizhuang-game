@@ -30,6 +30,7 @@ fetch(AUDIO_BASE + 'audio-config.json')
     if (!json) return;
     config = {...config, ...json, bgm: {...config.bgm, ...(json.bgm ?? {})}, sfx: {...config.sfx, ...(json.sfx ?? {})}, voice: {...config.voice, ...(json.voice ?? {})}};
     configReady = true;
+    preloadVoices();
     if (state.music && (ctx || activeBgm)) syncBgmTrack(currentMood, 1200);
   })
   .catch(() => {});
@@ -247,8 +248,22 @@ function syncBgmTrack(moodName, ms = 2400) {
   return true;
 }
 
-// ---------------------------------------------------------------- 剧情配音
+// ---------------------------------------------------------------- 剧情配音（预加载 + 零延迟 + 返回句柄供字幕同步）
+const voiceCache = new Map();
 let currentVoice = null;
+
+function preloadVoices() {
+  if (!config.voice) return;
+  for (const rel of Object.values(config.voice)) {
+    if (!rel) continue;
+    const url = AUDIO_BASE + rel;
+    if (!voiceCache.has(url)) {
+      const a = new Audio(url);
+      a.preload = 'auto';
+      voiceCache.set(url, a);
+    }
+  }
+}
 
 export function stopVoice() {
   if (currentVoice) {
@@ -263,19 +278,28 @@ export function stopVoice() {
 
 export function playVoice(voiceId, {who = '', text = ''} = {}) {
   stopVoice();
-  if (!state.sound || !config.voice) return false;
+  if (!state.sound || !config.voice) return null;
   const rel =
     (voiceId && config.voice[voiceId]) ||
     (who && text && config.voice[`${who}:${text}`]) ||
     (text && config.voice[text]) ||
     null;
-  if (!rel) return false;
+  if (!rel) return null;
 
-  const audio = new Audio(AUDIO_BASE + rel);
+  const url = AUDIO_BASE + rel;
+  let audio = voiceCache.get(url);
+  if (!audio) {
+    audio = new Audio(url);
+    audio.preload = 'auto';
+    voiceCache.set(url, audio);
+  }
+  try { audio.currentTime = 0; } catch {}
   audio.volume = Math.max(0, Math.min(1, config.voiceVolume ?? 0.95));
+  audio.preservesPitch = true;
+  audio.playbackRate = who === '周师傅' ? 1.12 : 1.02;
   currentVoice = audio;
   voiceDucking = true;
-  refreshMix(300);
+  refreshMix(260);
   audio.onended = () => {
     if (currentVoice === audio) {
       currentVoice = null;
@@ -290,7 +314,7 @@ export function playVoice(voiceId, {who = '', text = ''} = {}) {
       refreshMix(300);
     }
   });
-  return true;
+  return audio;
 }
 
 // ---------------------------------------------------------------- 内置合成底噪（兜底）

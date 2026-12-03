@@ -164,23 +164,52 @@ export class Hud {
     this.history.push({who: who || '', role: meta.role, tone: meta.tone, text});
     if (this.history.length > 40) this.history.shift();
 
-    const hasVoice = playVoice(opts.voice ?? null, {who, text});
+    const voiceAudio = playVoice(opts.voice ?? null, {who, text});
     setDialogueDuck(true);
     const chars = [...text];
-    const speed = opts.speed ?? 24;
-    for (let i = 0; i < chars.length; i++) {
-      if (this.skip) {
-        this.text.textContent = text;
-        break;
+    if (voiceAudio) {
+      // 有配音：字幕逐字严格跟随语音真实播放进度（音画同步）
+      let shown = 0;
+      const t0 = performance.now();
+      await new Promise((res) => {
+        const step = () => {
+          if (this.skip || this.dialog.hidden) { res(); return; }
+          let ratio = 0;
+          if (voiceAudio.ended) {
+            ratio = 1;
+          } else if (voiceAudio.duration && !Number.isNaN(voiceAudio.duration) && voiceAudio.duration > 0.2) {
+            ratio = Math.min(1, voiceAudio.currentTime / (voiceAudio.duration * 0.93));
+          } else {
+            ratio = Math.min(0.95, (performance.now() - t0) / Math.max(900, chars.length * 140));
+          }
+          const target = Math.min(chars.length, Math.max(shown, Math.ceil(ratio * chars.length)));
+          while (shown < target) {
+            const span = document.createElement('span');
+            span.className = 'dlg-ch';
+            span.textContent = chars[shown++];
+            this.text.appendChild(span);
+          }
+          if (shown >= chars.length || voiceAudio.ended) { res(); return; }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    } else {
+      const speed = opts.speed ?? 24;
+      for (let i = 0; i < chars.length; i++) {
+        if (this.skip) {
+          this.text.textContent = text;
+          break;
+        }
+        const span = document.createElement('span');
+        span.className = 'dlg-ch';
+        span.textContent = chars[i];
+        this.text.appendChild(span);
+        if (i % 6 === 0 && !/[，。！？、；：“”‘’…—\s]/.test(chars[i])) {
+          sfx.voiceBlip?.();
+        }
+        if (i % 2 === 0) await wait(speed);
       }
-      const span = document.createElement('span');
-      span.className = 'dlg-ch';
-      span.textContent = chars[i];
-      this.text.appendChild(span);
-      if (!hasVoice && i % 6 === 0 && !/[，。！？、；：“”‘’…—\s]/.test(chars[i])) {
-        sfx.voiceBlip?.();
-      }
-      if (i % 2 === 0) await wait(speed);
     }
     this.text.textContent = text;
     this.next.hidden = false;
