@@ -36,9 +36,19 @@ export function closeSheet() {
 }
 
 // ------------------------------------------------------------------ 急帖
-const ORDER_TAGS = {
-  1: ['来客', '行头', '关窍'],
-  2: ['剧目', '件数', '关窍'],
+const ORDER_META = {
+  1: {
+    heading: '戏班来单',
+    code: '西草市 · 壹号单',
+    vEra: '民国六年 · 丁巳冬月 · 西草市衣庄',
+    tags: ['来客', '行头', '关窍'],
+  },
+  2: {
+    heading: '无名戏单',
+    code: '西草市 · 贰号单',
+    vEra: '民国六年 · 丁巳冬月 · 黄昏来单',
+    tags: ['剧目', '件数', '关窍'],
+  },
 };
 
 function formatOrderLine(raw) {
@@ -55,9 +65,7 @@ function formatOrderLine(raw) {
 
 export function showOrder({data, onAccept, dayLabel, chapter}) {
   const chNum = chapter ?? (data.title?.includes('无名') ? 2 : 1);
-  const tags = ORDER_TAGS[chNum] ?? ['记事', '细目', '关窍'];
-  const codeText = chNum === 2 ? '西草市 · 贰号急件' : '西草市 · 壹号急件';
-  const vEraText = chNum === 2 ? '民国六年 · 丁巳冬月 · 黄昏急递' : '民国六年 · 丁巳冬月 · 广和楼急递';
+  const meta = ORDER_META[chNum] ?? ORDER_META[1];
 
   let accepted = false;
   const accept = () => {
@@ -67,13 +75,13 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
     onAccept?.();
   };
 
-  // 左侧实体折叠急帖 + 铜镇纸（直接落在暗调案面上）
+  // 左侧实体折叠急帖 + 铜镇纸（压在暗调案面上，保留视觉焦点）
   const prop = el('div', {class: 'order-prop', 'aria-hidden': 'true'},
     el('div', {class: 'order-prop-glow'}),
     el('img', {class: 'order-book', src: asset(manifest.props.order.file), alt: '急帖'}),
   );
 
-  // 宣纸正文行（朱丝栏结构化排布，末行突出核心关窍）
+  // 右侧暗墨鎏金戏单正文（无边框贴纸感，纯东方排版呼吸感）
   const rows = el('ul', {class: 'order-rows'});
   data.lines.forEach((line, i) => {
     const isKey = i === data.lines.length - 1;
@@ -81,36 +89,38 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
       class: `order-row${isKey ? ' is-key' : ''}`,
       style: `--i: ${i}`,
     },
-      el('span', {class: 'ol-tag', text: tags[i] ?? '记'}),
+      el('span', {class: 'ol-tag', text: meta.tags[i] ?? '记'}),
       el('div', {class: 'ol-val'}, ...formatOrderLine(line)),
     );
     rows.append(li);
   });
 
-  // 展开的朱丝栏宣纸笺
+  // 纤细古金回纹分隔饰线（替代生硬横线）
+  const divider = el('div', {
+    class: 'order-divider',
+    'aria-hidden': 'true',
+    html: `<svg viewBox="0 0 360 12" preserveAspectRatio="none"><defs><linearGradient id="og" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#d8b877" stop-opacity="0.72"/><stop offset="55%" stop-color="#d8b877" stop-opacity="0.28"/><stop offset="100%" stop-color="#d8b877" stop-opacity="0"/></linearGradient></defs><line x1="0" y1="6" x2="360" y2="6" stroke="url(#og)" stroke-width="1"/><path d="M0 6 L6 2.5 L12 6 L6 9.5 Z" fill="#c99b56" fill-opacity="0.82"/></svg>`,
+  });
+
+  // 右侧暗漆丝绸质感戏单卡（不重复出现「急」字）
   const slip = el('div', {class: 'order-slip'},
+    el('div', {class: 'order-slip-glow', 'aria-hidden': 'true'}),
     el('div', {class: 'order-slip-inner'},
       el('div', {class: 'order-meta-bar'},
         el('p', {class: 'sheet-kicker', text: dayLabel ?? '柜台上的第一张'}),
-        el('span', {class: 'order-code', text: codeText}),
+        el('span', {class: 'order-code', text: meta.code}),
       ),
       el('div', {class: 'order-head'},
-        el('div', {class: 'order-title-wrap'},
-          el('h2', {text: data.title}),
-          el('span', {class: 'order-sub-rule', 'aria-hidden': 'true'}),
-        ),
-        el('span', {class: 'order-stamp', text: '急', 'aria-hidden': 'true'}),
+        el('h2', {text: meta.heading}),
+        divider,
       ),
       rows,
       el('div', {class: 'order-bottom'},
         el('p', {class: 'order-foot'},
-          el('span', {class: 'foot-tag', text: '附'}),
+          el('span', {class: 'foot-mark', text: '◇', 'aria-hidden': 'true'}),
           el('span', {class: 'foot-text', text: data.foot}),
         ),
-        el('p', {class: 'order-sign'},
-          el('span', {text: '衣庄 收'}),
-          el('i', {class: 'sign-chop', text: '阅', 'aria-hidden': 'true'}),
-        ),
+        el('p', {class: 'order-sign', text: '衣庄 收'}),
       ),
     ),
   );
@@ -126,7 +136,7 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
 
   const card = el('div', {class: 'sheet-card order'},
     el('div', {class: 'order-frame', 'aria-hidden': 'true'}),
-    el('div', {class: 'order-v-era', text: vEraText, 'aria-hidden': 'true'}),
+    el('div', {class: 'order-v-era', text: meta.vEra, 'aria-hidden': 'true'}),
     el('div', {class: 'order-stage'},
       el('div', {class: 'order-flex'}, prop, slip),
       el('div', {class: 'sheet-actions'},
