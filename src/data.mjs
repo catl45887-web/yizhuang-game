@@ -367,7 +367,11 @@ export const CHAPTERS = [
     line: '匿名客人要一条能在云里走的绸。',
     slots: CH2_SLOTS, clues: 2,
   },
-  {id: 'ch3', no: '第三章', title: '未开', line: '本店只接两单。', locked: true},
+  {
+    id: 'ch3', no: '第三章', title: '百戏急单',
+    line: '岁末封箱前，西草市百戏来投。接单、改衣、登台、置办行头——看看你的衣庄能撑几日。',
+    slots: CH1_SLOTS, clues: 0, endless: true,
+  },
 ];
 
 // ------------------------------------------------------------------ 文本

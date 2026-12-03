@@ -236,8 +236,8 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
   let unlocked = true;
   const items = CHAPTERS.map((ch, idx) => {
     const rec = safe[ch.id] ?? {};
-    const locked = ch.locked || !unlocked;
-    if (!ch.locked) unlocked = unlocked && rec.done === true;
+    const locked = ch.endless ? false : (ch.locked || !unlocked);
+    if (!ch.locked && !ch.endless) unlocked = unlocked && rec.done === true;
     const state = locked ? 'lock' : rec.done ? 'done' : rec.started ? 'doing' : 'new';
     return {ch, idx, rec, locked, state, art: CHAPTER_ART[ch.id] ?? CHAPTER_ART.ch3};
   });
