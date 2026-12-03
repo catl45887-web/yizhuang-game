@@ -717,12 +717,12 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
   z-index: 1; pointer-events: none;
 }
 
-/* 电影暖暗调遮罩（焦茶松烟层次，保留右侧暖光画卷） */
+/* 电影暖暗调遮罩（左深托字、中右 65% 全通透展现画卷与人物） */
 .cine-scrim {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background:
-    linear-gradient(94deg, rgba(14, 9, 12, .92) 0%, rgba(18, 12, 13, .74) 34%, rgba(22, 15, 14, .24) 64%, rgba(12, 8, 10, .38) 100%),
-    linear-gradient(180deg, rgba(10, 7, 10, .82) 0%, rgba(10, 7, 10, .26) 15%, transparent 28%, transparent 72%, rgba(10, 7, 10, .90) 100%),
+    linear-gradient(92deg, rgba(12, 8, 11, .90) 0%, rgba(14, 10, 12, .72) 26%, rgba(16, 11, 13, .24) 48%, rgba(10, 7, 10, .06) 72%, rgba(10, 7, 10, .28) 100%),
+    linear-gradient(180deg, rgba(10, 7, 10, .68) 0%, transparent 18%, transparent 74%, rgba(10, 7, 10, .86) 100%),
     radial-gradient(65% 75% at 78% 48%, rgba(214, 154, 78, .08) 0%, transparent 68%);
 }
 
@@ -739,96 +739,103 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
   100% { opacity: 0; }
 }
 
-/* 无框电影排版壳层（靠留白、字号与光影呼吸，零红框、零几何画框、零多余线条） */
+/* 大厂级单轴电影排版壳层（左三分之一单一主轴，中右 65% 留给完整画卷） */
 .cine-shell {
   position: relative; z-index: 4;
   height: 100%;
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: clamp(34px, 5.4vh, 58px) clamp(38px, 5.6vw, 84px);
+  display: flex; flex-direction: column;
+  padding: clamp(36px, 5.6vh, 60px) clamp(44px, 6.2vw, 92px);
 }
 
 .cine-top {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
 }
 
-.cine-brand { display: flex; flex-direction: column; gap: 6px; }
-.ledger-kicker {
-  margin: 0;
-  font-size: 11px; letter-spacing: .42em;
-  color: rgba(226, 200, 152, .68);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
+.cine-brand {
+  display: flex; align-items: baseline; gap: 16px;
 }
 .ledger-title {
   margin: 0;
   font-family: var(--title); font-weight: 400;
-  font-size: clamp(24px, 2.5vw, 32px); letter-spacing: .26em;
-  color: #f7ebd2;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, .82);
+  font-size: clamp(19px, 1.85vw, 24px); letter-spacing: .28em;
+  color: rgba(247, 235, 210, .92);
+  text-shadow: 0 3px 18px rgba(0, 0, 0, .82);
+}
+.ledger-kicker {
+  margin: 0;
+  font-size: 11px; letter-spacing: .34em;
+  color: rgba(220, 194, 146, .54);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
 }
 
 /* 右上角极简无框声音图标 */
 .cine-sound-btn {
   width: 34px; height: 34px; padding: 0;
   display: grid; place-items: center;
-  color: rgba(242, 232, 213, .58);
+  color: rgba(242, 232, 213, .55);
   background: none; border: 0;
+  cursor: pointer;
   transition: color .25s ease, opacity .25s ease, transform .2s ease;
 }
 .cine-sound-btn svg { width: 19px; height: 19px; display: block; }
 .cine-sound-btn:hover { color: #fff6e4; transform: scale(1.06); }
-.cine-sound-btn[aria-pressed="false"] { opacity: .30; }
+.cine-sound-btn[aria-pressed="false"] { opacity: .28; }
 
-/* 中央主体：左无框戏目 + 中左偏下电影标题焦点 */
+/* 左侧单一垂直主轴：上段轻目次 + 下段电影大标题焦点 */
 .cine-main {
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(190px, 236px) minmax(0, 460px);
-  align-items: center;
-  gap: clamp(32px, 5.2vw, 82px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  max-width: min(410px, 42vw);
+  padding-top: clamp(40px, 7.5vh, 84px);
+  padding-bottom: clamp(6px, 1.6vh, 18px);
   min-height: 0;
 }
 
 .cine-rail { position: relative; }
 .ledger-rows {
   list-style: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; gap: clamp(20px, 3.2vh, 32px);
+  display: flex; flex-direction: column; gap: clamp(14px, 2.2vh, 22px);
 }
 
 .ledger-row {
   position: relative;
-  display: flex; align-items: baseline; gap: 18px;
-  padding: 6px 12px 6px 20px;
+  display: flex; align-items: baseline; gap: 16px;
+  padding: 4px 12px 4px 18px;
+  margin-left: -18px;
   background: none;
   border: 0;
   cursor: pointer;
-  opacity: .42;
-  transition: opacity .35s ease, transform .35s cubic-bezier(.22, .8, .3, 1), text-shadow .35s ease;
+  opacity: .38;
+  transition: opacity .32s ease, transform .32s cubic-bezier(.22, .8, .3, 1);
 }
-/* 选中态左侧仅一缕两端羽化的暖金灯影微痕，绝非硬矩形框 */
+/* 选中态左侧仅一缕两端羽化的暖金灯影微痕 */
 .ledger-row::before {
   content: '';
-  position: absolute; left: 0; top: 14%; bottom: 14%;
+  position: absolute; left: 0; top: 18%; bottom: 18%;
   width: 2px;
   border-radius: 2px;
   background: linear-gradient(180deg, transparent, rgba(232, 198, 134, .92), transparent);
   opacity: 0;
-  transform: scaleY(.35);
-  transition: opacity .38s ease, transform .38s cubic-bezier(.22, .8, .3, 1);
+  transform: scaleY(.3);
+  transition: opacity .35s ease, transform .35s cubic-bezier(.22, .8, .3, 1);
 }
 .ledger-row:hover {
-  opacity: .84;
+  opacity: .82;
   transform: translateX(4px);
 }
 .ledger-row.active {
   opacity: 1;
-  transform: translateX(8px);
+  transform: translateX(7px);
 }
 .ledger-row.active::before {
   opacity: 1;
   transform: scaleY(1);
 }
-.ledger-row.locked { opacity: .30; }
-.ledger-row.locked.active { opacity: .78; }
+.ledger-row.locked { opacity: .26; }
+.ledger-row.locked.active { opacity: .76; }
 .ledger-row:focus { outline: none; }
 .ledger-row:focus-visible .row-title {
   text-shadow: 0 0 22px rgba(232, 198, 134, .55), 0 4px 18px rgba(0, 0, 0, .9);
@@ -836,78 +843,78 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
 
 .row-no {
   font-family: var(--title);
-  font-size: clamp(19px, 1.85vw, 24px); line-height: 1;
+  font-size: clamp(15px, 1.35vw, 18px); line-height: 1;
   color: rgba(216, 184, 119, .78);
-  min-width: 22px; text-align: center;
+  min-width: 18px; text-align: center;
   transition: color .3s ease, text-shadow .3s ease;
 }
 .ledger-row.active .row-no {
   color: #f3d79e;
-  text-shadow: 0 0 18px rgba(226, 190, 122, .55);
+  text-shadow: 0 0 16px rgba(226, 190, 122, .55);
 }
 .row-title {
   margin: 0;
   font-family: var(--title); font-weight: 400;
-  font-size: clamp(20px, 2.05vw, 26px); letter-spacing: .22em;
+  font-size: clamp(16px, 1.45vw, 20px); letter-spacing: .24em;
   color: #f7ecd6;
-  text-shadow: 0 3px 18px rgba(0, 0, 0, .82);
+  text-shadow: 0 3px 16px rgba(0, 0, 0, .82);
 }
 
-/* 中左偏下电影标题与叙事焦点（零框零线） */
+/* 左下电影海报主焦点（与上方片名、目次严丝合缝左对齐） */
 .cine-preview {
-  max-width: 460px;
-  align-self: end;
-  padding-bottom: clamp(18px, 4.4vh, 46px);
+  width: 100%;
+  max-width: 390px;
 }
-.cine-detail { display: flex; flex-direction: column; gap: 16px; }
-.cine-detail.in { animation: cineIn .52s cubic-bezier(.2, .8, .3, 1) both; }
+.cine-detail { display: flex; flex-direction: column; gap: 14px; }
+.cine-detail.in { animation: cineIn .5s cubic-bezier(.2, .8, .3, 1) both; }
 @keyframes cineIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 .cine-era {
   margin: 0;
-  font-size: 12px; letter-spacing: .38em;
-  color: rgba(226, 196, 140, .78);
+  font-size: 11.5px; letter-spacing: .38em;
+  color: rgba(226, 196, 140, .74);
   text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
 }
-.cine-title-row { display: flex; align-items: baseline; gap: 18px; }
+.cine-title-row { display: flex; align-items: baseline; gap: 16px; }
 .cine-title {
   margin: 0;
   font-family: var(--title); font-weight: 400;
-  font-size: clamp(38px, 4.6vw, 58px); line-height: 1.06;
-  letter-spacing: .2em; color: #fbf2df;
-  text-shadow: 0 10px 38px rgba(0, 0, 0, .86), 0 0 42px rgba(216, 184, 119, .14);
+  font-size: clamp(40px, 4.6vw, 58px); line-height: 1.06;
+  letter-spacing: .18em; color: #fbf2df;
+  text-shadow: 0 10px 38px rgba(0, 0, 0, .88), 0 0 42px rgba(216, 184, 119, .14);
 }
 
 /* 题跋式无框评级落款 */
 .cine-grade-mark {
   font-family: var(--serif);
-  font-size: 13px; letter-spacing: .26em;
-  color: rgba(232, 198, 134, .78);
+  font-size: 12.5px; letter-spacing: .26em;
+  color: rgba(232, 198, 134, .74);
   text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
 }
 
 .cine-hook {
   margin: 2px 0 0;
-  font-size: clamp(14.5px, 1.35vw, 17px); line-height: 1.98;
-  color: rgba(244, 234, 214, .82);
-  letter-spacing: .08em;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, .9);
+  font-size: clamp(14px, 1.25vw, 16px); line-height: 1.98;
+  color: rgba(244, 234, 214, .78);
+  letter-spacing: .07em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .92);
 }
 
 .cine-actions {
   display: flex; align-items: center;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 /* 无框电影感主入口：温润象牙白美术字 + 底部渐隐暖金灯影 */
 #ledger .cine-cta {
   position: relative;
   display: inline-flex; align-items: center; gap: 14px;
-  padding: 10px 4px 12px 0;
+  padding: 8px 4px 12px 0;
   background: none;
   border: 0;
+  cursor: pointer;
   font-family: var(--title);
-  font-size: clamp(20px, 1.95vw, 24px);
+  font-size: clamp(19px, 1.8vw, 23px);
   letter-spacing: .32em;
   color: #f6e7c8;
   text-shadow: 0 4px 20px rgba(0, 0, 0, .85);
@@ -917,9 +924,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
   content: '';
   position: absolute; left: 0; right: -8px; bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, rgba(226, 192, 130, .82) 0%, rgba(226, 192, 130, .26) 65%, transparent 100%);
+  background: linear-gradient(90deg, rgba(226, 192, 130, .82) 0%, rgba(226, 192, 130, .24) 65%, transparent 100%);
   transform-origin: left center;
-  transform: scaleX(.72);
+  transform: scaleX(.68);
   opacity: .72;
   transition: transform .36s cubic-bezier(.22, .8, .3, 1), opacity .36s ease;
 }
@@ -934,7 +941,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
 }
 #ledger .cine-cta .cta-arrow {
   font-family: var(--serif);
-  font-size: 18px; letter-spacing: 0;
+  font-size: 17px; letter-spacing: 0;
   color: rgba(232, 198, 134, .82);
   transition: transform .28s ease, color .28s ease;
 }
@@ -953,34 +960,34 @@ button { font-family: inherit; color: inherit; cursor: pointer; border: 0; backg
 }
 #ledger .cine-cta.is-disabled::after { display: none; }
 
-/* 底栏：彻底无横线、无按钮框 */
+/* 右下角极简辅助锚点（与右上声音图标对齐，不打断左侧主轴） */
 .ledger-foot {
-  display: flex; align-items: center; gap: 26px;
+  position: absolute;
+  right: clamp(44px, 6.2vw, 92px);
+  bottom: clamp(36px, 5.6vh, 60px);
+  display: flex; align-items: baseline; gap: 28px;
 }
 .ledger-note {
   margin: 0;
-  font-size: 12px; letter-spacing: .28em;
-  color: rgba(242, 232, 213, .46);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
+  font-size: 11.5px; letter-spacing: .28em;
+  color: rgba(242, 232, 213, .44);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .9);
 }
 #ledger .cine-foot-btn {
-  margin-left: auto;
   padding: 6px 2px;
   font-size: 13px; letter-spacing: .32em;
-  color: rgba(242, 232, 213, .62);
+  color: rgba(242, 232, 213, .64);
   background: none; border: 0;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
+  cursor: pointer;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .9);
   transition: color .25s ease, text-shadow .25s ease;
 }
-#ledger .cine-foot-btn + .cine-foot-btn { margin-left: 0; }
 #ledger .cine-foot-btn:hover {
   color: #fff8e8;
-  text-shadow: 0 0 18px rgba(232, 198, 134, .45), 0 2px 12px rgba(0, 0, 0, .85);
+  text-shadow: 0 0 18px rgba(232, 198, 134, .45), 0 2px 12px rgba(0, 0, 0, .9);
 }
 
-/* 中等宽度屏避免文案与右侧立绘打架 */
 @media (max-width: 1120px) {
-  .cine-main { grid-template-columns: minmax(176px, 216px) minmax(0, 410px); gap: 28px; }
   .cine-layer-char { right: 2%; }
 }
 
