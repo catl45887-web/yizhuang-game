@@ -232,10 +232,101 @@ function startChapter(id) {
   }
 }
 
+// ---------------------------------------------------------------- 探微辨症（后台/暗室实景探查）
+async function runInspect(chapterKey, sceneName, titleText) {
+  const spots = INSPECT_SPOTS[chapterKey] ?? [];
+  if (!spots.length) return;
+  clearClues();
+  if (sceneName) {
+    await preload(bgPaths(sceneName));
+    stage.clearActors();
+    stage.scene(sceneName);
+    stage.cam({cx: DW / 2, cy: DH / 2, zoom: 1.02}, 700);
+  }
+  await caption(titleText, 1200);
+
+  return new Promise((resolve) => {
+    let host = qs('#inspect-layer');
+    if (!host) {
+      host = el('div', {id: 'inspect-layer'});
+      qs('#app')?.append(host);
+    }
+    host.innerHTML = '';
+    host.hidden = false;
+
+    const checked = new Set();
+    const banner = el('div', {class: 'inspect-bar'},
+      el('span', {class: 'ib-title', text: '探微辨症 · 点查暗处细节，记入匠人手记'}),
+      el('span', {class: 'ib-count', text: `已查 0 / ${spots.length}`}),
+      el('button', {
+        class: 'btn primary ib-go',
+        type: 'button',
+        text: '入案改衣 ▸',
+        onclick: () => done(),
+      }),
+    );
+    const pinsHost = el('div', {class: 'inspect-pins'});
+    host.append(pinsHost, banner);
+
+    const pins = [];
+    for (const sp of spots) {
+      const btn = el('button', {
+        class: 'inspect-pin',
+        type: 'button',
+        'data-id': sp.id,
+      }, el('i'), el('span', {text: sp.label}));
+      btn.onclick = async () => {
+        if (game.busy) return;
+        setBusy(true);
+        sfx.pluck?.(false);
+        if (sp.focus) stage.cam(sp.focus, 580);
+        await hud.say(sp.who, sp.text);
+        hud.hush();
+        stage.cam({cx: DW / 2, cy: DH / 2, zoom: 1.02}, 520);
+        checked.add(sp.id);
+        btn.classList.add('done');
+        if (!game.notes[chapterKey].includes(sp.note)) {
+          game.notes[chapterKey].push(sp.note);
+        }
+        banner.querySelector('.ib-count').textContent = `已查 ${checked.size} / ${spots.length}`;
+        toast(`记入手记：${sp.note}`, 3200);
+        setBusy(false);
+        if (checked.size >= spots.length) {
+          setTimeout(() => done(), 450);
+        }
+      };
+      pinsHost.append(btn);
+      pins.push({sp, btn});
+    }
+
+    let raf = 0;
+    const tick = () => {
+      for (const {sp, btn} of pins) {
+        const pt = worldToScreen(stage, sp.at.x, sp.at.y);
+        btn.style.left = `${pt.x}px`;
+        btn.style.top = `${pt.y}px`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(raf);
+      host.hidden = true;
+      host.innerHTML = '';
+      resolve();
+    };
+  });
+}
+
 // ---------------------------------------------------------------- 第一关
 async function runChapter1() {
+  game.tries = 0;
   chapterHead(TEXT.ch1.head);
-  setSteps(0, ['接单', '改衣', '试身', '登台']);
+  setSteps(0, ['接单', '探微', '改衣', '试身', '登台']);
   stage.scene('shop');
   stage.cam({cx: 900, cy: 470, zoom: 1.08}, 0);
   stage.dust(22, {top: true});
@@ -262,8 +353,25 @@ async function runChapter1() {
   await stage.swap('song', SP('song', 'stand'), {}, 340);
   await sayAll(TEXT.ch1.enter.slice(1));
   hud.hush();
+
+  // 关键态度抉择
   setBusy(false);
+  const pick = await hud.choose(CHOICES.ch1.prompt, CHOICES.ch1.options);
+  game.stance.ch1 = pick.effect;
+  setBusy(true);
+  await hud.say(pick.reply.who, pick.reply.text);
+  hud.hush();
+  setBusy(false);
+
   await openOrderSheet(1);
+  setSteps(1, ['接单', '探微', '改衣', '试身', '登台']);
+  await runInspect('ch1', 'backstage', '先赴广和楼后台，查明窄门与旧衣症结');
+  // 回到衣庄铺面准备试身
+  stage.scene('shop');
+  stage.cam({cx: 900, cy: 470, zoom: 1.08}, 0);
+  stage.sprite('axi', SP('axi', 'inspect'), {x: 566, ground: 748, scale: 470, alpha: 1});
+  stage.sprite('song', SP('song', 'stand'), {x: 972, ground: 748, scale: 512, alpha: 1});
+  placeClues('shop', 'ch1');
   openBench1();
 }
 
@@ -285,7 +393,7 @@ function openOrderSheet(ch) {
 }
 
 function openBench1(hint, focusSlot) {
-  setSteps(1, ['接单', '改衣', '试身', '登台']);
+  setSteps(2, ['接单', '探微', '改衣', '试身', '登台']);
   hud.hush();
   bench.open({
     chapter: 1,
@@ -293,8 +401,12 @@ function openBench1(hint, focusSlot) {
     title: TEXT.ch1.bench.title,
     hint: hint ?? TEXT.ch1.bench.hint,
     primary: TEXT.ch1.bench.primary,
+    notes: game.notes.ch1,
+    ruler: rulerFound(),
+    onSynergy: (s) => recordSynergy(s),
     onPrimary: () => {
       game.c1 = {...bench.costume};
+      judge1(game.c1, {ruler: rulerFound()}).synergies.forEach(recordSynergy);
       save();
       bench.close();
       runTests1();
@@ -317,23 +429,23 @@ function focusHot(slot) {
 function rulerFound() { return game.found.ch1.includes('ruler'); }
 
 function judgeStage1() {
-  const j = judge1(game.c1);
-  const door = j.span <= (rulerFound() ? 72 : 66);
+  const j = judge1(game.c1, {ruler: rulerFound()});
   const list = [
-    {key: 'fit', ok: j.fit}, {key: 'door', ok: door},
+    {key: 'fit', ok: j.fit}, {key: 'door', ok: j.door},
     {key: 'turn', ok: j.turn}, {key: 'light', ok: j.light},
   ];
-  return {j, list, all: list.every(x => x.ok), mark: j.mark};
+  return {j, list, all: list.every(x => x.ok), mark: j.mark, synergies: j.synergies};
 }
 
 const FIX_OF = {fit: 'fabric', door: 'wings', turn: 'fasten', light: 'stitch'};
 
 async function runTests1() {
-  setSteps(2, ['接单', '改衣', '试身', '登台']);
+  setSteps(3, ['接单', '探微', '改衣', '试身', '登台']);
   setBusy(true);
   const {list} = judgeStage1();
+  const ds = DYE_STYLE[game.c1.dye] ?? DYE_STYLE.moon;
   if (stage.get('axi')) await stage.swap('axi', SP('axi', 'inspect'), {x: 566, ground: 748}, 300);
-  await stage.swap('song', SP('song', 'stand'), {}, 300);
+  await stage.swap('song', SP('song', 'stand'), {filter: ds.filter, aura: ds.aura}, 300);
 
   for (let i = 0; i < TEXT.ch1.tests.length; i++) {
     const t = TEXT.ch1.tests[i];
@@ -342,7 +454,7 @@ async function runTests1() {
       : t.key === 'door' ? {cx: 1010, cy: 470, zoom: 1.26}
       : t.key === 'turn' ? {cx: 1000, cy: 480, zoom: 1.28}
       : {cx: 980, cy: 430, zoom: 1.30}, 720);
-    await stage.swap('song', SP('song', ok ? t.pose : (t.key === 'door' ? 'side' : t.pose)), {}, 340);
+    await stage.swap('song', SP('song', ok ? t.pose : (t.key === 'door' ? 'side' : t.pose)), {filter: ds.filter, aura: ds.aura}, 340);
     const song = stage.get('song');
     await wait(200);
 
@@ -369,10 +481,9 @@ async function runTests1() {
     sfx.fail?.();
     await hud.say(t.who, t.no);
     game.tries += 1;
-    const budget = 3 + (game.found.ch1.includes('playbill') ? 2 : 0);
+    const budget = 3 + (game.found.ch1.includes('playbill') ? 2 : 0) + (game.stance.ch1?.extraTries ?? 0);
     hud.hush();
     if (game.tries >= budget) {
-      // 时间不够了，只能带着这一处上台——这才有「事故」
       await caption('后台在催场。这一处，只能这样了。', 1900);
       break;
     }
@@ -387,49 +498,73 @@ async function runTests1() {
 }
 
 async function runShow1() {
-  setSteps(3, ['接单', '改衣', '试身', '登台']);
+  setSteps(4, ['接单', '探微', '改衣', '试身', '登台']);
   setBusy(true);
   hud.hush();
   await clickToContinue('送他登台');
   await preload([...bgPaths('stage'), SP('song', 'raise'), SP('song', 'turn'), SP('song', 'side')]);
+  clearClues();
   stage.clearActors();
   stage.scene('stage');
   stage.cam({cx: 880, cy: 470, zoom: 1.04}, 900);
   setMood('stage');
-  await wait(760);
+  await wait(700);
   stage.petals(18);
+
+  const {synergies} = judgeStage1();
+  const winBonus = synergies.reduce((n, s) => n + (s.bonus?.windowMs ?? 0), 0);
+  let hasCrisisSave = synergies.some((s) => s.bonus?.crisisSave);
+  const ds = DYE_STYLE[game.c1.dye] ?? DYE_STYLE.moon;
 
   const beats = [
     {pose: 'walk', x: 420, ground: 812, scale: 600, sfx: 'wood'},
-    {pose: 'raise', x: 780, ground: 812, scale: 600, sfx: 'drum'},
+    {pose: 'side', x: 640, ground: 812, scale: 600, rhythm: true, crisis: true,
+      label: '二尺七窄门', crisisLabel: '突发险情 · 侧风掀帘！合鼓稳住帽翅！'},
+    {pose: 'raise', x: 780, ground: 812, scale: 600, rhythm: true, label: '抬臂亮相'},
     {pose: 'turn', x: 880, ground: 812, scale: 600, sfx: 'drum'},
-    {pose: 'side', x: 900, ground: 812, scale: 600, sfx: 'wood'},
-    {pose: 'stand', x: 900, ground: 812, scale: 600, sfx: 'gong'},
+    {pose: 'stand', x: 900, ground: 812, scale: 600, rhythm: true, isFinale: true, label: '大锣定格'},
   ];
 
   // 第一拍：从侧幕走进灯下
-  let act = stage.sprite('perf', SP('song', 'walk'), {x: 240, ground: 812, scale: 600, alpha: 0});
+  let act = stage.sprite('perf', SP('song', 'walk'), {x: 240, ground: 812, scale: 600, alpha: 0, filter: ds.filter, aura: ds.aura});
   sfx.wood?.();
-  await anim(1500, (k) => {
+  await anim(1200, (k) => {
     act.alpha = clamp(k * 2.4, 0, 1);
     act.x = lerp(240, beats[0].x, ease.out(k));
   });
-  beatCaption(TEXT.ch1.show.beats[0], 900);
+  beatCaption(TEXT.ch1.show.beats[0], 850);
 
+  const rhythmResults = [];
   for (let i = 1; i < beats.length; i++) {
     const b = beats[i];
-    sfx[b.sfx]?.(b.sfx === 'gong');
-    stage.shake(b.sfx === 'gong' ? 6 : b.sfx === 'drum' ? 2 : 0);
-    await anim(700, (k) => { act.x = lerp(act.x, b.x, ease.inOut(k)); });
-    act = await stage.swap('perf', SP('song', b.pose), {x: b.x, ground: 812, scale: 600}, 320);
-    beatCaption(TEXT.ch1.show.beats[i], 950);
-    await wait(420);
+    await anim(560, (k) => { act.x = lerp(act.x, b.x, ease.inOut(k)); });
+    act = await stage.swap('perf', SP('song', b.pose), {x: b.x, ground: 812, scale: 600, filter: ds.filter, aura: ds.aura}, 280);
+    if (b.rhythm) {
+      const res = await runBeatPrompt({
+        stage,
+        label: b.label,
+        durationMs: b.crisis ? 1480 : 1580,
+        perfectMs: 135 + winBonus * 0.5,
+        goodMs: 265 + winBonus,
+        crisis: b.crisis,
+        crisisLabel: b.crisisLabel,
+        crisisSave: b.crisis && hasCrisisSave,
+        isFinale: b.isFinale,
+      });
+      if (res.grade === 'saved') hasCrisisSave = false;
+      rhythmResults.push(res);
+    } else {
+      sfx[b.sfx]?.(b.sfx === 'gong');
+      stage.shake(b.sfx === 'gong' ? 6 : b.sfx === 'drum' ? 2 : 0);
+      beatCaption(TEXT.ch1.show.beats[i], 850);
+      await wait(420);
+    }
   }
-  await wait(420);
-  await stage.cam({cx: 880, cy: 440, zoom: 1.14}, 1000);
-  await wait(620);
+  await wait(360);
+  await stage.cam({cx: 880, cy: 440, zoom: 1.14}, 900);
+  await wait(520);
   setBusy(false);
-  finishChapter1();
+  finishChapter1(rhythmResults);
 }
 
 function ch1Kind() {
@@ -438,11 +573,17 @@ function ch1Kind() {
   return mark >= 6 ? 'best' : 'normal';
 }
 
-function finishChapter1() {
-  const {list, mark, all} = judgeStage1();
+function finishChapter1(rhythmResults = []) {
+  const {list, mark, all, synergies} = judgeStage1();
   const kind = ch1Kind();
   const t = TEXT.ch1.result[kind];
-  const g = kind === 'best' ? (mark >= 7 ? 'S' : 'A') : kind === 'normal' ? 'B' : 'C';
+  const perfects = rhythmResults.filter((r) => r.grade === 'perfect').length;
+  const rhythmScore = rhythmResults.reduce((n, r) => n + r.score, 0) * (game.stance.ch1?.scoreMult ?? 1);
+  const synScore = synergies.reduce((n, s) => n + (s.bonus?.score ?? 0), 0);
+  const totalScore = (all ? 55 : 20) + mark * 4 + rhythmScore + synScore;
+  const g = !all ? 'C' : (totalScore >= 145 && perfects >= 2 && synergies.length >= 1) ? 'S+'
+    : totalScore >= 120 ? 'S' : totalScore >= 95 ? 'A' : 'B';
+
   const prev = game.progress.ch1 ?? {};
   game.progress.ch1 = {
     ...prev, done: true, started: true, kind,
@@ -454,10 +595,12 @@ function finishChapter1() {
   save();
   setMood('shop');
   showResult({
-    seal: kind === 'bad' ? '误' : '过',
-    title: t.title,
+    seal: g === 'S+' ? '绝' : kind === 'bad' ? '误' : '过',
+    title: g === 'S+' ? '满堂喝彩' : t.title,
     body: t.body,
-    grade: game.progress.ch1.bestGrade,
+    grade: g,
+    synergies,
+    rhythmText: rhythmResults.length ? `锣鼓合拍 · 绝 ${perfects} / ${rhythmResults.length}` : '',
     rows: list.map((x) => ({
       label: VERDICT_LABEL[x.key], ok: x.ok,
       text: x.ok ? VERDICT_TEXT[x.key].ok : VERDICT_TEXT[x.key].no,
@@ -478,7 +621,7 @@ const VERDICT_TEXT = {
 };
 
 function rankMax(a, b) {
-  const order = ['C', 'B', 'A', 'S'];
+  const order = ['C', 'B', 'A', 'S', 'S+'];
   if (!a) return b;
   return order.indexOf(b) > order.indexOf(a) ? b : a;
 }
@@ -486,7 +629,7 @@ function rankMax(a, b) {
 // ---------------------------------------------------------------- 第二关
 async function runChapter2() {
   chapterHead(TEXT.ch2.head);
-  setSteps(0, ['接单', '改衣', '排演', '上台']);
+  setSteps(0, ['接单', '探微', '改衣', '排演', '上台']);
   stage.clearActors();
   stage.backdrop(null, 300);
   stage.scene('dusk');
@@ -506,13 +649,25 @@ async function runChapter2() {
   });
   await sayAll(TEXT.ch2.enter);
   hud.hush();
+
+  // 关键态度抉择
   setBusy(false);
+  const pick = await hud.choose(CHOICES.ch2.prompt, CHOICES.ch2.options);
+  game.stance.ch2 = pick.effect;
+  setBusy(true);
+  await hud.say(pick.reply.who, pick.reply.text);
+  hud.hush();
+  setBusy(false);
+
   await openOrderSheet(2);
+  setSteps(1, ['接单', '探微', '改衣', '排演', '上台']);
+  await runInspect('ch2', null, '趁着黄昏微光，细查飞天残卷与旧绸结');
+  placeClues('dusk', 'ch2');
   openBench2();
 }
 
 function openBench2(hint, focusSlot) {
-  setSteps(1, ['接单', '改衣', '排演', '上台']);
+  setSteps(2, ['接单', '探微', '改衣', '排演', '上台']);
   hud.hush();
   bench.open({
     chapter: 2,
@@ -520,8 +675,11 @@ function openBench2(hint, focusSlot) {
     title: TEXT.ch2.bench.title,
     hint: hint ?? TEXT.ch2.bench.hint,
     primary: TEXT.ch2.bench.primary,
+    notes: game.notes.ch2,
+    onSynergy: (s) => recordSynergy(s),
     onPrimary: () => {
       game.c2 = {...bench.costume};
+      params2(game.c2).synergies.forEach(recordSynergy);
       save();
       bench.close();
       runRehearsal();
@@ -531,7 +689,7 @@ function openBench2(hint, focusSlot) {
 }
 
 async function runRehearsal() {
-  setSteps(2, ['接单', '改衣', '排演', '上台']);
+  setSteps(3, ['接单', '探微', '改衣', '排演', '上台']);
   setBusy(true);
   hud.hush();
   const p = params2(game.c2);
@@ -542,6 +700,7 @@ async function runRehearsal() {
   silk.setEffects({
     margin: game.found.ch2.includes('knot') ? .016 : 0,
     outerTrack: game.found.ch2.includes('fragment'),
+    windowBonus: (p.windowBonus ?? 0) + (game.stance.ch2?.windowBonus ?? 0),
   });
   await wait(300);
   const res = await silk.run(p);
@@ -555,7 +714,7 @@ async function runRehearsal() {
 }
 
 async function runShow2(res, p) {
-  setSteps(3, ['接单', '改衣', '排演', '上台']);
+  setSteps(4, ['接单', '探微', '改衣', '排演', '上台']);
   setBusy(true);
   hud.hush();
   await clickToContinue('上台');
@@ -572,32 +731,58 @@ async function runShow2(res, p) {
   stage.cam({cx: 900, cy: 500, zoom: 1.04}, 800);
   setMood('stage');
   placeClues('stage', 'ch2');
-  await wait(700);
+  await wait(650);
 
-  // 四拍：整幅舞台换，人跟着换姿；接着刚才那条路走，不是轮播
+  const syns = p.synergies ?? [];
+  const winBonus = (p.windowBonus ?? 0) + (game.stance.ch2?.windowBonus ?? 0);
+  let hasCrisisSave = syns.some((s) => s.bonus?.crisisSave);
+  const aura = syns.length ? 'rgba(248,224,168,.30)' : 'rgba(232,218,240,.22)';
+
+  const rhythmResults = [];
   for (let i = 0; i < poses.length; i++) {
-    stage.backdrop(`stage4/beat${i + 1}.webp`, 700);
-    sfx[i === poses.length - 1 ? 'gong' : 'drum']?.(i === poses.length - 1);
-    stage.shake(i === poses.length - 1 ? 5 : 1.5);
+    stage.backdrop(`stage4/beat${i + 1}.webp`, 650);
     if (i === 0) {
-      const d = stage.sprite('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600, alpha: 0});
-      await anim(900, (k) => { d.alpha = clamp(k * 2, 0, 1); });
+      const d = stage.sprite('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600, alpha: 0, aura});
+      sfx.drum?.(false);
+      await anim(800, (k) => { d.alpha = clamp(k * 2, 0, 1); });
+      beatCaption(TEXT.ch2.show.beats?.[0] ?? '抬袖', 850);
+      await wait(520);
     } else {
-      await stage.swap('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600}, 520);
+      await stage.swap('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600, aura}, 420);
+      if (i === 1) stage.petals(18);
+      const isCrisis = i === 2;
+      const isFinale = i === 3;
+      const r = await runBeatPrompt({
+        stage,
+        label: TEXT.ch2.show.beats?.[i] ?? '合鼓',
+        durationMs: isCrisis ? 1460 : 1580,
+        perfectMs: 135 + winBonus * 0.5,
+        goodMs: 265 + winBonus,
+        crisis: isCrisis,
+        crisisLabel: '突发险情 · 花篮偏位半寸！合鼓提腕绕过！',
+        crisisSave: isCrisis && hasCrisisSave,
+        isFinale,
+      });
+      if (r.grade === 'saved') hasCrisisSave = false;
+      rhythmResults.push(r);
     }
-    if (i === 1) stage.petals(18);
-    beatCaption(kind === 'bad' && i === 2 ? '绸搭上了花篮' : (TEXT.ch2.show.beats?.[i] ?? ''), 950);
-    await wait(900);
   }
   clearClues();
-  await wait(500);
+  await wait(420);
   setBusy(false);
-  finishChapter2(res, kind);
+  finishChapter2(res, kind, p, rhythmResults);
 }
 
-function finishChapter2(res, kind) {
+function finishChapter2(res, kind, p = {}, rhythmResults = []) {
   const t = TEXT.ch2.result[kind];
-  const g = kind === 'best' ? (res.drum ? 'S' : 'A') : kind === 'normal' ? 'B' : 'C';
+  const syns = p.synergies ?? [];
+  const perfects = rhythmResults.filter((r) => r.grade === 'perfect').length;
+  const rhythmScore = rhythmResults.reduce((n, r) => n + r.score, 0);
+  const synScore = syns.reduce((n, s) => n + (s.bonus?.score ?? 0) + (game.stance.ch2?.synergyBonus ?? 0), 0);
+  const totalScore = (kind === 'best' ? 60 : kind === 'normal' ? 40 : 15) + rhythmScore + synScore;
+  const g = kind === 'bad' ? 'C' : (totalScore >= 140 && perfects >= 2 && syns.length >= 1) ? 'S+'
+    : (kind === 'best' && res.drum) ? 'S' : kind === 'best' ? 'A' : 'B';
+
   const prev = game.progress.ch2 ?? {};
   game.progress.ch2 = {
     ...prev, done: true, started: true, kind,
@@ -607,10 +792,12 @@ function finishChapter2(res, kind) {
   if (kind !== 'bad' && !game.cards.includes('silk')) game.cards.push('silk');
   save();
   showResult({
-    seal: kind === 'bad' ? '险' : '成',
-    title: t.title,
+    seal: g === 'S+' ? '绝' : kind === 'bad' ? '险' : '成',
+    title: g === 'S+' ? '名动前门' : t.title,
     body: t.body,
-    grade: game.progress.ch2.bestGrade,
+    grade: g,
+    synergies: syns,
+    rhythmText: rhythmResults.length ? `锣鼓合拍 · 绝 ${perfects} / ${rhythmResults.length}` : '',
     rows: [
       {label: '势', ok: res.shi, text: res.shi ? '绸走得够满' : '绸没铺开'},
       {label: '净', ok: res.jing, text: res.jing ? '绕开了花篮' : '搭上了花篮'},
@@ -620,12 +807,12 @@ function finishChapter2(res, kind) {
     clueCount: game.found.ch2.length, clueTotal: 2,
     nextLabel: '收场',
     archive: (back) => openArchive(back),
-    onNext: () => { closeSheet(); runEnding(kind); },
+    onNext: () => { closeSheet(); runEnding(g === 'S+' ? 'legend' : kind, g); },
   });
 }
 
 // ---------------------------------------------------------------- 结尾
-async function runEnding(kind) {
+async function runEnding(kind, grade = 'A') {
   setBusy(true);
   hud.show(false);
   hud.hush();
@@ -636,23 +823,23 @@ async function runEnding(kind) {
   stage.cam({cx: DW / 2, cy: DH / 2, zoom: 1.02}, 0);
   setMood('street');
   await wait(320);
-  const src = kind === 'best' ? MEDIA.endingBest : kind === 'bad' ? MEDIA.endingBad : MEDIA.endingNormal;
+  const src = (kind === 'best' || kind === 'legend') ? MEDIA.endingBest : kind === 'bad' ? MEDIA.endingBad : MEDIA.endingNormal;
   duck(true);
   await cinema.play(src, MEDIA.endingPoster);
   cinema.hide();
   duck(false);
   setBusy(false);
-  showNewspaper(kind);
+  showNewspaper(kind, grade);
 }
 
-function showNewspaper(kind) {
+function showNewspaper(kind, grade) {
   const n = TEXT.newspaper;
-  const body = kind === 'best' ? n.best : kind === 'bad' ? n.bad : n.normal;
+  const body = kind === 'legend' ? n.legend : kind === 'best' ? n.best : kind === 'bad' ? n.bad : n.normal;
   showEnding({
     headline: body.head,
     lead: body.body,
     date: '中华民国六年五月二十七日　星期日',
-    grade: kind === 'best' ? 'A' : kind === 'normal' ? 'B' : 'C',
+    grade: grade ?? (kind === 'best' ? 'A' : kind === 'normal' ? 'B' : 'C'),
     onReveal: () => {
       if (!game.cards.includes('met')) { game.cards.push('met'); save(); }
       sfx.page?.();
@@ -687,6 +874,9 @@ function resetGame() {
   game.c2 = {...DEFAULT_CH2};
   game.found = {ch1: [], ch2: []};
   game.cards = [];
+  game.synergies = [];
+  game.notes = {ch1: [], ch2: []};
+  game.stance = {ch1: null, ch2: null};
   game.progress = {};
   game.tries = 0;
   game.lastSilk = null;
@@ -763,6 +953,7 @@ function openArchive(back) {
     found: game.found,
     cards: game.cards,
     clues: CLUES,
+    synergies: game.synergies,
     onClose: () => go?.(),
   });
 }
