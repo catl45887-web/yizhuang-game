@@ -21,6 +21,7 @@ const OPENING_AUDIO_CUES = [
   {at: 14.1, src: 'assets/audio/opening/open_03.wav', rate: 1.25},
 ];
 const OPENING_SUB_CUES = [
+  {start: 0.2, end: 3.4, text: '要真的……能飞起来。'},
   {start: 23.0, end: 26.6, text: '掌柜不在？……那正好。'},
   {start: 27.0, end: 30.8, text: '这件活，别往外说。三天后，我来取。'},
 ];
