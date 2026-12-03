@@ -36,14 +36,14 @@ const CHAPTER_ART = {
     ctaDone: '重演此折',
   },
   ch3: {
-    bg: 'bg/street_00_base.webp',
-    char: null,
-    charClass: '',
-    fg: 'bg/street_30_fg_awning.webp',
-    fgClass: 'fg-awning',
+    bg: 'bg/backstage_00_base.webp',
+    char: 'sprite/song_hold.webp',
+    charClass: 'char-song',
+    fg: 'bg/backstage_31_fg_curtain.webp',
+    fgClass: 'fg-curtain',
     fx: 'snow',
-    era: '岁末 · 封箱',
-    hook: '西草市落了头场大雪，今年只接这两单。待来年开箱，再续新戏。',
+    era: '岁末 · 百戏无尽经营',
+    hook: '封箱前夕各路戏班急投西草市。审单构筑衣理、登台合鼓救场、攒银元置办祖传秘宝——看你能连彩几单！',
   },
 };
 
@@ -325,7 +325,10 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
         !locked ? el('span', {class: 'cta-arrow', text: '→', 'aria-hidden': 'true'}) : null,
       );
 
-      actionBlock = el('div', {class: 'cine-actions'}, enterBtn);
+      const recordBadge = ch.endless && (rec.bestDay || rec.bestSilver)
+        ? el('p', {class: 'cine-endless-rec', text: `最高连单 ${rec.bestDay ?? 0} · 最高赏银 ${rec.bestSilver ?? 0} 两`})
+        : null;
+      actionBlock = el('div', {class: 'cine-actions'}, enterBtn, recordBadge);
     }
 
     const inner = el('div', {class: `cine-detail${animate ? ' in' : ''}`},
