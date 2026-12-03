@@ -2,11 +2,12 @@
 import {qs} from './util.mjs';
 
 export const MEDIA = {
-  openingVideo: 'assets/video/opening.webm',
-  endingBest: 'assets/video/ending_best.webm',
-  endingNormal: 'assets/video/ending_normal.webm',
-  endingBad: 'assets/video/ending_accident.webm',
-  bridge: 'assets/video/bridge_15s.webm',
+  openingVideo: 'assets/video/opening.mp4',
+  ch1Intro: 'assets/video/ch1_intro.mp4',
+  endingBest: 'assets/video/ending_best.mp4',
+  endingNormal: 'assets/video/ending_normal.mp4',
+  endingBad: 'assets/video/ending_accident.mp4',
+  bridge: 'assets/video/bridge_15s.mp4',
   openingPoster: 'assets/video/opening-poster.webp',
   endingPoster: 'assets/video/ending-poster.webp',
 };
