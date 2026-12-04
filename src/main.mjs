@@ -314,7 +314,7 @@ async function playOpening() {
 }
 
 function cleanupTransientLayers() {
-  for (const sel of ['#inspect-layer', '#choice-layer', '#rhythm-layer']) {
+  for (const sel of ['#inspect-layer', '#choice-layer', '#rhythm-layer', '#market-layer']) {
     const node = qs(sel);
     if (!node) continue;
     if (typeof node._cleanup === 'function') {
@@ -437,7 +437,12 @@ async function runInspect(chapterKey, sceneName, titleText) {
         toast(`记入手记：${sp.note}`, 3200);
         setBusy(false);
         if (checked.size >= spots.length) {
-          setTimeout(() => done(), 450);
+          const goBtn = banner.querySelector('.ib-go');
+          if (goBtn) {
+            goBtn.classList.add('is-ready');
+            goBtn.textContent = '线索齐备 · 入案改衣 ▸';
+          }
+          setTimeout(() => done(), 1600);
         }
       };
       pinsHost.append(btn);
@@ -756,7 +761,7 @@ function finishChapter1(rhythmResults = []) {
       text: x.ok ? VERDICT_TEXT[x.key].ok : VERDICT_TEXT[x.key].no,
     })),
     clueCount: game.found.ch1.length, clueTotal: 2,
-    nextLabel: '回账簿',
+    nextLabel: '返回戏目',
     archive: (back) => openArchive(back),
     onNext: () => { closeSheet(); openChapters(); },
   });

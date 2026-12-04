@@ -521,6 +521,6 @@ export const CARDS = [
     facts: '一件十九世纪戏衣，绣凤与花，袖口接彩条。大都会艺术博物馆藏，公版。',
     guess: '「衣随人走」的做工，在实物上看得见：袖根留量，摆角收针。',
     fiction: '游戏中的衣样不复制此件。',
-    source: 'The Metropolitan Museum of Art, Public Domain',
+    source: '美国大都会艺术博物馆 · 公版藏品',
   },
 ];

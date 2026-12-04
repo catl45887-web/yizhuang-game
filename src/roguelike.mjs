@@ -75,7 +75,7 @@ const MODIFIERS = [
   },
   {
     id: 'fast_drum', name: '急急风催场', tag: '鼓点提速',
-    desc: '后台锣鼓节奏偏快，但合拍得分 ×1.2，赏银 +20 两。',
+    desc: '后台锣鼓节奏偏快，但合拍得分加二成，赏银 +20 两。',
     speedMult: 0.86, scoreMult: 1.2, silverBonus: 20,
   },
   {
@@ -109,7 +109,7 @@ export const RELICS = [
   },
   {
     id: 'rosewood_drum', name: '黄花梨板鼓', cost: 45, icon: '鼓', tier: 'gold',
-    desc: '登台锣鼓踩拍「绝 / 稳」判定窗口永久放宽 +40ms。',
+    desc: '登台锣鼓踩拍「绝 / 稳」合拍余地更宽，不易失手。',
     apply: (s) => { s.windowBonus += 40; },
   },
   {
