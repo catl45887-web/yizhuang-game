@@ -117,25 +117,25 @@ export function garmentSvg(chapter, c, tools = {}) {
       fill="none" stroke="${INK}" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="5 7"/>`;
   })() : '';
 
-  // 验衣工具叠加：门规比尺 / 台口弧线
+  // 验衣工具叠加：门规比尺 / 台口弧线（极细鎏金标尺，去生硬虚线感）
   let gaugeOverlay = '';
   if (gaugeOn && chapter === 1 && j1) {
     const halfDoor = (j1.doorLimit / 66) * 78;
-    const col = j1.door ? '#5a946e' : '#c94c38';
+    const col = j1.door ? '#7fc296' : '#e06c58';
     gaugeOverlay = `<g class="svg-gauge">
-      <line x1="${cx - halfDoor}" y1="112" x2="${cx - halfDoor}" y2="508" stroke="${col}" stroke-width="2" stroke-dasharray="6 5" opacity=".9"/>
-      <line x1="${cx + halfDoor}" y1="112" x2="${cx + halfDoor}" y2="508" stroke="${col}" stroke-width="2" stroke-dasharray="6 5" opacity=".9"/>
-      <text x="${cx}" y="128" text-anchor="middle" fill="${col}" font-size="13" font-family="Noto Serif SC, serif" font-weight="600">
+      <line x1="${cx - halfDoor}" y1="116" x2="${cx - halfDoor}" y2="504" stroke="${col}" stroke-width="1.25" stroke-dasharray="4 5" opacity=".78"/>
+      <line x1="${cx + halfDoor}" y1="116" x2="${cx + halfDoor}" y2="504" stroke="${col}" stroke-width="1.25" stroke-dasharray="4 5" opacity=".78"/>
+      <text x="${cx}" y="126" text-anchor="middle" fill="${col}" font-size="12" letter-spacing="1.5" font-family="Noto Serif SC, serif" opacity=".92">
         广和楼窄门 · 二尺七${tools.ruler ? '（旧尺余量）' : ''}
       </text>
     </g>`;
   } else if (gaugeOn && chapter === 2 && p2) {
     const r = clamp((p2.radius / 330) * 140, 96, 192);
-    const col = p2.radius > 370 ? '#c94c38' : p2.radius < 275 ? '#c49642' : '#5a946e';
+    const col = p2.radius > 370 ? '#e06c58' : p2.radius < 275 ? '#dfb468' : '#7fc296';
     gaugeOverlay = `<g class="svg-gauge">
-      <ellipse cx="${cx}" cy="${shoulderY + 150}" rx="${r}" ry="${r * 0.52}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="6 5" opacity=".88"/>
-      <circle cx="${cx + 158}" cy="${shoulderY + 168}" r="16" fill="rgba(201,76,56,.22)" stroke="#c94c38" stroke-width="1.5" stroke-dasharray="3 3"/>
-      <text x="${cx + 158}" y="${shoulderY + 196}" text-anchor="middle" fill="#c94c38" font-size="11" font-family="Noto Serif SC, serif">花篮</text>
+      <ellipse cx="${cx}" cy="${shoulderY + 150}" rx="${r}" ry="${r * 0.52}" fill="none" stroke="${col}" stroke-width="1.25" stroke-dasharray="4 5" opacity=".78"/>
+      <circle cx="${cx + 158}" cy="${shoulderY + 168}" r="15" fill="rgba(224,108,88,.16)" stroke="#e06c58" stroke-width="1.1" stroke-dasharray="3 3" opacity=".82"/>
+      <text x="${cx + 158}" y="${shoulderY + 195}" text-anchor="middle" fill="#e06c58" font-size="11" letter-spacing="1" font-family="Noto Serif SC, serif" opacity=".9">花篮</text>
     </g>`;
   }
 
@@ -156,19 +156,24 @@ export function garmentSvg(chapter, c, tools = {}) {
   return `<svg viewBox="0 96 ${W} 436" role="img" aria-label="当前衣样">
     <defs>
       <filter id="clothShadow" x="-10%" y="-10%" width="120%" height="120%">
-        <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#1a1109" flood-opacity=".32"/>
+        <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#140c06" flood-opacity=".36"/>
       </filter>
       <filter id="muddle"><feGaussianBlur stdDeviation="2.6"/></filter>
       <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(${fab === 'twill' ? 38 : 0})">
-        <line x1="0" y1="0" x2="0" y2="8" stroke="${dye.c}" stroke-opacity="${.12 + FABRIC_TEX[fab] * .45}" stroke-width="${fab === 'brocade' ? 1.8 : 1}"/>
-        ${fab === 'brocade' ? `<line x1="0" y1="0" x2="8" y2="0" stroke="${dye.hi}" stroke-opacity=".14" stroke-width="1"/>` : ''}
+        <line x1="0" y1="0" x2="0" y2="8" stroke="${dye.c}" stroke-opacity="${.08 + FABRIC_TEX[fab] * .34}" stroke-width="${fab === 'brocade' ? 1.5 : 0.85}"/>
+        ${fab === 'brocade' ? `<line x1="0" y1="0" x2="8" y2="0" stroke="${dye.hi}" stroke-opacity=".12" stroke-width="0.8"/>` : ''}
       </pattern>
       <linearGradient id="wash" x1="0" y1="0" x2=".85" y2="1">
-        <stop offset="0" stop-color="${dye.hi}" stop-opacity=".86"/>
-        <stop offset=".35" stop-color="${dye.a}" stop-opacity=".82"/>
-        <stop offset=".78" stop-color="${dye.b}" stop-opacity=".84"/>
-        <stop offset="1" stop-color="${dye.c}" stop-opacity=".88"/>
+        <stop offset="0" stop-color="${dye.hi}" stop-opacity=".90"/>
+        <stop offset=".32" stop-color="${dye.a}" stop-opacity=".86"/>
+        <stop offset=".76" stop-color="${dye.b}" stop-opacity=".88"/>
+        <stop offset="1" stop-color="${dye.c}" stop-opacity=".90"/>
       </linearGradient>
+      <radialGradient id="silkSheen" cx="38%" cy="28%" r="65%">
+        <stop offset="0" stop-color="#fff9ec" stop-opacity=".26"/>
+        <stop offset=".55" stop-color="#fff4db" stop-opacity=".06"/>
+        <stop offset="1" stop-color="#1a1109" stop-opacity=".12"/>
+      </radialGradient>
       <linearGradient id="lampBeam" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#ffd98a" stop-opacity=".46"/>
         <stop offset=".6" stop-color="#f2ba63" stop-opacity=".16"/>
@@ -178,18 +183,19 @@ export function garmentSvg(chapter, c, tools = {}) {
 
     <g filter="url(#clothShadow)">
       <g fill="url(#wash)">${shapes}</g>
-      <g fill="url(#weave)" opacity=".92">${shapes}</g>
-      <g stroke="${dye.c}" stroke-width="1.35" stroke-linejoin="round" fill="none" opacity=".78">${shapes}</g>
+      <g fill="url(#weave)" opacity=".88">${shapes}</g>
+      <g fill="url(#silkSheen)">${shapes}</g>
+      <g stroke="${dye.c}" stroke-width="0.85" stroke-linejoin="round" fill="none" opacity=".36">${shapes}</g>
     </g>
 
-    <!-- 领与衽 -->
-    <path d="${neck}" fill="#f6ecda" fill-opacity=".55" stroke="${INK}" stroke-width="1.2" stroke-opacity=".7"/>
-    <path d="M ${cx - 33} ${shoulderY - 9} L ${cx + 4} ${shoulderY + 62}" fill="none" stroke="${INK}" stroke-width="1.4" stroke-opacity=".75"/>
-    <path d="M ${cx + 29} ${shoulderY - 7} L ${cx + 4} ${shoulderY + 62}" fill="none" stroke="${INK}" stroke-width="1.1" stroke-opacity=".55"/>
+    <!-- 领与衽（柔和工笔淡墨线） -->
+    <path d="${neck}" fill="#f6ecda" fill-opacity=".48" stroke="${dye.c}" stroke-width="0.85" stroke-opacity=".42"/>
+    <path d="M ${cx - 33} ${shoulderY - 9} L ${cx + 4} ${shoulderY + 62}" fill="none" stroke="${INK}" stroke-width="1" stroke-opacity=".42"/>
+    <path d="M ${cx + 29} ${shoulderY - 7} L ${cx + 4} ${shoulderY + 62}" fill="none" stroke="${INK}" stroke-width="0.85" stroke-opacity=".30"/>
 
     <!-- 腰带 -->
-    <rect x="${cx - halfW - 6}" y="${beltY}" width="${halfW * 2 + 12}" height="19" rx="2" fill="${dye.c}" fill-opacity=".68" stroke="#d9b775" stroke-width="1.1" stroke-opacity=".7"/>
-    <path d="M ${cx - halfW - 6} ${beltY + 6} L ${cx + halfW + 6} ${beltY + 6} M ${cx - halfW - 6} ${beltY + 13} L ${cx + halfW + 6} ${beltY + 13}" stroke="#f4e2bc" stroke-opacity=".35" stroke-width="1"/>
+    <rect x="${cx - halfW - 6}" y="${beltY}" width="${halfW * 2 + 12}" height="19" rx="3" fill="${dye.c}" fill-opacity=".64" stroke="#d9b775" stroke-width="0.85" stroke-opacity=".55"/>
+    <path d="M ${cx - halfW - 6} ${beltY + 6} L ${cx + halfW + 6} ${beltY + 6} M ${cx - halfW - 6} ${beltY + 13} L ${cx + halfW + 6} ${beltY + 13}" stroke="#f4e2bc" stroke-opacity=".28" stroke-width="0.8"/>
 
     ${folds.join('')}
     <g ${muddled ? 'filter="url(#muddle)"' : ''}>${embroidery.join('')}</g>
@@ -308,7 +314,10 @@ export class Bench {
     this.noteDrawer.innerHTML = '';
     this.noteDrawer.append(el('h4', {text: '匠人手记 · 探微所得'}));
     if (!this.notes.length) {
-      this.noteDrawer.append(el('p', {class: 'bn-empty', text: '尚无手记。可凭门规与侧灯自行推演衣理。'}));
+      const emptyTip = this.chapter === 1
+        ? '尚无手记。可凭二尺七门规与侧灯自行推演衣理。'
+        : '尚无手记。可凭台口花篮图自行推演长绸走位。';
+      this.noteDrawer.append(el('p', {class: 'bn-empty', text: emptyTip}));
     } else {
       const ul = el('ul');
       for (const n of this.notes) ul.append(el('li', {text: n}));
