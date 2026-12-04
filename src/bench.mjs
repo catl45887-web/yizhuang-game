@@ -204,6 +204,7 @@ export class Bench {
   constructor() {
     this.root = qs('#bench');
     this.stage = qs('#bench-stage');
+    this.bg = qs('#bench-bg');
     this.hots = qs('#bench-hot');
     this.tray = qs('#bench-tray');
     this.garment = qs('#garment');
@@ -247,6 +248,10 @@ export class Bench {
     this.tools = {lamp: false, gauge: false, notesOpen: false, ruler};
     this._seenSyn = new Set(matchSynergies(chapter, costume).map(s => s.id));
     this.root.dataset.ch = String(chapter);
+    if (this.bg) {
+      this.bg.src = chapter === 2 ? './assets/bench/bench_ch2.webp' : './assets/bench/bench.webp';
+      this.bg.alt = chapter === 2 ? '第二章舞衣裁衣案' : '裁衣案';
+    }
     this.title.textContent = title;
     this.hint.textContent = hint;
     this.primary.textContent = primary;
