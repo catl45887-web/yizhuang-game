@@ -1,6 +1,7 @@
 // 常驻 HUD：章节、进度、工具、电影感戏文对话条（支持角色署名、逐字墨迹淡入、配音与戏文回看）。
-import {qs, wait} from './util.mjs';
-import {playVoice, stopVoice, setDialogueDuck, sfx} from './audio.mjs';
+import {qs, wait} from './util';
+import {playVoice, stopVoice, setDialogueDuck, sfx} from './audio';
+import './interaction-fx';
 
 const SPEAKER_META = {
   '阿喜': {role: '西草市衣庄 · 伙计', seal: '伙', tone: 'axi'},
@@ -172,16 +173,26 @@ export class Hud {
       // 有配音：字幕逐字严格跟随语音真实播放进度（音画同步）
       let shown = 0;
       const t0 = performance.now();
+      let lastCur = -1, stall = 0, lastT = t0;
       await new Promise((res) => {
         const step = () => {
           if (this.skip || this.dialog.hidden) { res(); return; }
+          const now = performance.now();
+          const dt = now - lastT; lastT = now;
+          // 语音停摆（autoplay 被拒 / 解码失败）时落回计时，避免对白卡死
+          if (voiceAudio.currentTime === lastCur) stall += dt; else { stall = 0; lastCur = voiceAudio.currentTime; }
+          const stalled = stall > 1200;
           let ratio = 0;
-          if (voiceAudio.ended) {
+          // duration 可能是 Infinity（服务端按流式响应、无 Content-Length）或 NaN：
+          // 此时不能用 currentTime/duration 求比例，否则字幕永远停在 0 字。
+          const dur = voiceAudio.duration;
+          const durKnown = Number.isFinite(dur) && dur > 0.2;
+          if (voiceAudio.ended || stalled) {
             ratio = 1;
-          } else if (voiceAudio.duration && !Number.isNaN(voiceAudio.duration) && voiceAudio.duration > 0.2) {
-            ratio = Math.min(1, voiceAudio.currentTime / (voiceAudio.duration * 0.93));
+          } else if (durKnown) {
+            ratio = Math.min(1, voiceAudio.currentTime / (dur * 0.93));
           } else {
-            ratio = Math.min(0.95, (performance.now() - t0) / Math.max(900, chars.length * 140));
+            ratio = Math.min(0.95, (now - t0) / Math.max(900, chars.length * 140));
           }
           const target = Math.min(chars.length, Math.max(shown, Math.ceil(ratio * chars.length)));
           while (shown < target) {
@@ -294,31 +305,3 @@ export class Hud {
     });
   }
 }
-
-// 全局猫眼丝绒流光（Cat-Eye Velvet Sheen）：鼠标滑过任意统一按钮/牌匾时，实时驱动表面珠光与边缘流光。
-const CATEYE_SEL = '.title-cta, #prompt, .order-cta, .choice-btn, .btn.primary, .btn.line, .dlog-close, .ib-go, .mkt-card';
-let lastCatEyeEl = null;
-
-document.addEventListener('pointermove', (e) => {
-  const el = e.target?.closest?.(CATEYE_SEL) ?? null;
-  if (lastCatEyeEl && lastCatEyeEl !== el) {
-    lastCatEyeEl.classList.remove('cateye-on');
-  }
-  lastCatEyeEl = el;
-  if (!el || el.disabled) return;
-  const r = el.getBoundingClientRect();
-  if (r.width <= 0 || r.height <= 0) return;
-  const rx = (e.clientX - r.left) / r.width;
-  const ry = (e.clientY - r.top) / r.height;
-  el.style.setProperty('--mx', (rx * 100).toFixed(2) + '%');
-  el.style.setProperty('--my', (ry * 100).toFixed(2) + '%');
-  el.style.setProperty('--ang', (104 + (rx - 0.5) * 34).toFixed(1) + 'deg');
-  el.classList.add('cateye-on');
-}, {passive: true});
-
-document.addEventListener('pointerleave', () => {
-  if (lastCatEyeEl) {
-    lastCatEyeEl.classList.remove('cateye-on');
-    lastCatEyeEl = null;
-  }
-});

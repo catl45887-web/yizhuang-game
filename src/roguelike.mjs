@@ -1,13 +1,22 @@
 // 方案 C：【百戏衣庄 · 经营肉鸽 / 无尽急单模式】
 // 双循环：审单接活（场地限制叠加）→ 裁衣构筑（触发衣理词条）→ 登台锣鼓实战（合拍与险情）→ 赏银结算 → 西草市采买秘宝升级！
-import {el, qs, clamp, lerp, ease, wait} from './util.mjs';
-import {DEFAULT_CH1, DEFAULT_CH2, judge1, params2, SYNERGIES} from './data.mjs';
-import {runBeatPrompt} from './rhythm.mjs';
-import {showOrder, showResult, closeSheet} from './sheet.mjs';
-import {sfx, setMood} from './audio.mjs';
-import {preload, bgPaths} from './assets.mjs';
+import {el, qs, clamp, lerp, ease, wait} from './util';
+import {DEFAULT_CH1, DEFAULT_CH2, judge1, params2, SYNERGIES} from './data';
+import {runBeatPrompt} from './rhythm';
+import {showOrder, showResult, closeSheet} from './sheet';
+import {sfx, setMood} from './audio';
+import {preload, bgPaths, manifest} from './assets';
 
 const SP = (who, pose) => `sprite/${who}_${pose}.webp`;
+const RIG_BASE = {armLift: .15, turn: 0, sway: 0, lean: 0, headTurn: 0, hop: 0, crouch: 0};
+const RIG_POSE = {
+  side: {...RIG_BASE, turn: .55, sway: .3, lean: .12, armLift: .25},
+  raise: {...RIG_BASE, armLift: 1, lean: -.08, headTurn: .12},
+  stand: {...RIG_BASE, armLift: .3, breath: .6},
+  turn: {...RIG_BASE, turn: .6, sway: .4, armLift: .55},
+  spin: {...RIG_BASE, turn: -.85, sway: -.5, armLift: .8, hop: .3},
+  rest: {...RIG_BASE, armLift: .15, breath: .5},
+};
 const DYE_STYLE = {
   moon: {filter: 'brightness(1.06) contrast(1.02) saturate(0.92)', aura: 'rgba(220,235,232,.26)'},
   amber: {filter: 'sepia(0.18) saturate(1.18) brightness(1.03)', aura: 'rgba(242,196,118,.30)'},
@@ -143,6 +152,7 @@ function freshRun() {
     rep: 3,
     streak: 0,
     relics: [],
+    bought: new Set(),
     stats: {
       doorBonus: 0,
       markBonus: 0,
@@ -221,16 +231,16 @@ function openMarket(run, onQuit) {
     const draw = () => {
       host.innerHTML = '';
       const cards = shuffled.map((r) => {
-        const bought = r._bought;
+        const bought = run.bought.has(r.id);
         const canAfford = !bought && run.silver >= r.cost;
         const btn = el('button', {
           class: `mkt-card tier-${r.tier}${bought ? ' bought' : ''}${!canAfford && !bought ? ' poor' : ''}`,
           type: 'button',
           disabled: !canAfford,
           onclick: () => {
-            if (run.silver < r.cost || r._bought) return;
+            if (run.silver < r.cost || run.bought.has(r.id)) return;
             run.silver -= r.cost;
-            r._bought = true;
+            run.bought.add(r.id);
             r.apply(run.stats);
             if (r.consumable) run.rep = Math.min(3, run.rep + 1);
             else run.relics.push(r.id);
@@ -280,7 +290,7 @@ function pickOrder(day) {
 }
 
 // ------------------------------------------------------------------ 主入口：运行无尽经营模式
-export async function runEndlessMode({stage, hud, bench, game, save, toast, onRecordSynergy, onExit}) {
+export async function runEndlessMode({stage, hud, bench, game, save, toast, onRecordSynergy, archive, onExit}) {
   const run = freshRun();
   let aborted = false;
 
@@ -309,7 +319,7 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
   };
 
   hud.show(true);
-  qs('#chapter-task').textContent = '第三章 · 百戏急单（无尽经营）';
+  qs('#chapter-task').textContent = '百戏急单 · 无尽经营';
 
   while (!aborted && run.rep > 0) {
     renderRogueBar(run, quit);
@@ -376,7 +386,7 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
       fitOk = j.pull <= 5 + run.stats.fitBonus;
       doorOk = j.span <= doorLim;
       turnOk = j.swing <= 5 + run.stats.fitBonus;
-      lightOk = j.light <= 0;
+      lightOk = j.lightVal <= 0;
       mark = j.mark + run.stats.markBonus;
       syns = j.synergies;
     } else {
@@ -392,7 +402,7 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
     const allPass = fitOk && doorOk && turnOk && lightOk;
 
     // 4. 登台锣鼓实战（3 拍含 1 拍突发险情）
-    await preload([...bgPaths('stage'), SP(order.sprite, 'raise'), SP(order.sprite, 'turn')]);
+    await preload([...bgPaths('stage'), ...manifest.characters[order.sprite].layers.map(l => l.file)]);
     stage.clearActors();
     stage.scene('stage');
     stage.cam({cx: 880, cy: 470, zoom: 1.05}, 700);
@@ -406,12 +416,15 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
     let hasSave = run.stats.freeCrisisSave || syns.some((s) => s.bonus?.crisisSave);
 
     const poses = isCh1 ? ['side', 'raise', 'stand'] : ['turn', 'spin', 'rest'];
-    stage.sprite('perf', SP(order.sprite, poses[0]), {x: 880, ground: 810, scale: 590, alpha: 1, filter: ds.filter, aura: ds.aura});
+    await stage.costumeActor('perf', order.sprite, isCh1 ? 1 : 2, chosenCostume,
+      {x: 880, ground: 810, scale: 590, aura: ds.aura, seed: 4,
+        silkSpeed: isCh1 ? 1.1 : ({light: 2.2, mid: 1.5, heavy: .9}[chosenCostume.weight] ?? 1.5)});
+    await stage.poseTo('perf', RIG_POSE[poses[0]], 300);
 
     const rhythmResults = [];
     for (let i = 0; i < 3; i++) {
       if (aborted) break;
-      await stage.swap('perf', SP(order.sprite, poses[i]), {x: 880, ground: 810, scale: 590, filter: ds.filter, aura: ds.aura}, 260);
+      await stage.poseTo('perf', RIG_POSE[poses[i]], 260);
       const isCrisis = i === 1;
       const isFinale = i === 2;
       const r = await runBeatPrompt({
@@ -491,6 +504,7 @@ export async function runEndlessMode({stage, hud, bench, game, save, toast, onRe
         clueCount: run.relics.length,
         clueTotal: 8,
         nextLabel: isGameOver ? '回到账簿' : '逛西草市集 ▸',
+        archive: (back) => archive?.(back),
         onNext: () => { closeSheet(); res(); },
       });
     });

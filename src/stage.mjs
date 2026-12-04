@@ -1,7 +1,7 @@
 // 舞台：分层背景 + 相机 + 角色 + 粒子。所有坐标在 1672×941 的设计空间里。
-import {manifest, img, remember} from './assets.mjs';
-import {clamp, damp, ease, lerp, rng} from './util.mjs';
-import {Rig} from './rig.mjs';
+import {manifest, img, remember, assetUrl} from './assets';
+import {clamp, damp, ease, lerp, rng} from './util';
+import {Rig, walkPose, idlePose} from './rig';
 
 export const DW = 1672;
 export const DH = 941;
@@ -75,11 +75,54 @@ export class Stage {
       const rig = new Rig(opts.rig ?? 'song');
       await rig.load();
       const entry = {type: 'rig', rig, x: opts.x ?? 820, ground: opts.ground ?? 760,
-        scale: opts.scale ?? 620, hidden: false, alpha: 1, z: opts.z ?? 0};
+        scale: opts.scale ?? 620, hidden: false, alpha: opts.alpha ?? 1, z: opts.z ?? 0,
+        aura: opts.aura ?? null, idle: false, walk: false, walkDir: 1,
+        seed: opts.seed ?? 0, silkSpeed: opts.silkSpeed ?? 1.1, poseBusy: false};
       this.actors.set(name, entry);
       return entry;
     }
     return null;
+  }
+
+  // 骨架姿态补间：只动数值姿态，不切图；暂停期间计时顺延。
+  async poseTo(name, patch, ms = 420) {
+    const a = this.actors.get(name);
+    if (!a || a.type !== 'rig') return;
+    const rig = a.rig;
+    const keys = Object.keys(patch);
+    const from = {};
+    for (const k of keys) from[k] = rig.pose[k] ?? 0;
+    const wasIdle = a.idle;
+    a.idle = false; a.walk = false; a.poseBusy = true;
+    let t0 = performance.now();
+    let last = t0;
+    await new Promise((res) => {
+      const step = (now) => {
+        if (this.paused) t0 += now - last;
+        last = now;
+        const k = Math.min(1, (now - t0) / ms);
+        const e = ease.inOut(k);
+        for (const key of keys) rig.pose[key] = lerp(from[key], patch[key], e);
+        if (k < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+    a.poseBusy = false;
+    a.idle = wasIdle;
+  }
+
+  // 定稿衣式上身：分层骨架 + 染色/绣样/尺寸姿态；旧整身切图演员自动让位。
+  async costumeActor(name, who, chapter, costume, opts = {}) {
+    const cur = this.get(name);
+    if (cur && cur.type !== 'rig') this.remove(name);
+    const a = await this.actor(name, 'rig', {rig: who, ...opts});
+    a.rig.setCostume(chapter, costume);
+    a.aura = opts.aura ?? null;
+    a.seed = opts.seed ?? 1;
+    a.silkSpeed = opts.silkSpeed ?? 1.1;
+    if (opts.alpha !== undefined) a.alpha = opts.alpha;
+    a.idle = true;
+    return a;
   }
 
   sprite(name, path, opts = {}) {
@@ -91,7 +134,7 @@ export class Stage {
     else {
       const el = new Image();
       el.onload = () => { entry.image = el; remember(path, el); };
-      el.src = new URL(path, new URL('../assets/', import.meta.url)).href;
+      el.src = assetUrl(path);
     }
     this.actors.set(name, entry);
     return entry;
@@ -111,7 +154,7 @@ export class Stage {
       await new Promise((res) => {
         el.onload = () => { next.image = el; remember(path, el); res(); };
         el.onerror = () => res();
-        el.src = new URL(path, new URL('../assets/', import.meta.url)).href;
+        el.src = assetUrl(path);
       });
     } else if (next.image.decode) {
       await next.image.decode().catch(() => {});
@@ -220,6 +263,14 @@ export class Stage {
     if (this.bdT >= 1) this.bdAlpha = 1;
     if (this.shakeAmount > 0) this.shakeAmount = Math.max(0, this.shakeAmount - dt * 26);
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 2.2);
+
+    // 骨架演员：长绸相位常走；行走/待机姿态按时间驱动。
+    for (const a of this.actors.values()) {
+      if (a.type !== 'rig') continue;
+      a.rig.pose.silkWave += dt * a.silkSpeed;
+      if (a.walk) Object.assign(a.rig.pose, walkPose(this.time * 1.35, a.walkDir));
+      else if (a.idle && !a.poseBusy) Object.assign(a.rig.pose, idlePose(this.time, a.seed));
+    }
 
     // 粒子
     const ps = this.particles;
@@ -342,6 +393,20 @@ export class Stage {
       ctx.fillStyle = 'rgba(24,22,34,.22)';
       ctx.fill();
       ctx.restore();
+      if (a.aura && a.alpha > .02) {
+        const h = a.scale;
+        ctx.save();
+        ctx.globalAlpha = a.alpha;
+        ctx.translate(a.x, a.ground);
+        const g = ctx.createRadialGradient(0, -h * .52, h * .08, 0, -h * .52, h * .55);
+        g.addColorStop(0, a.aura);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, -h * .52, h * .55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       rig.draw(ctx, a.x, a.ground, a.scale);
       return;
     }

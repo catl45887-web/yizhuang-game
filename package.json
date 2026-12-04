@@ -1,5 +1,25 @@
 {
+  "name": "yizhuang-xicaoshi",
+  "private": true,
+  "version": "6.1.0",
+  "type": "module",
+  "description": "衣庄：西草市 · 视觉升级版（Vite + TypeScript + Tailwind）",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "verify": "node tools/verify.mjs"
+  },
   "devDependencies": {
-    "playwright": "^1.49.0"
+    "@fontsource-variable/noto-serif-sc": "^5.1.0",
+    "@types/node": "^20.19.43",
+    "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.49.1",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "three": "^0.160.0",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11"
   }
 }

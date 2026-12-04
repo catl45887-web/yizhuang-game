@@ -1,12 +1,12 @@
 // 全屏电影感选章（3 层景深视差 + 分章动态氛围 + 零框线东方电影排版）
-import {el, qs} from './util.mjs';
-import {CHAPTERS} from './data.mjs';
-import {sfx} from './audio.mjs';
+import {el, qs} from './util';
+import {CHAPTERS} from './data';
+import {sfx} from './audio';
 
 const asset = (p) => new URL('../assets/' + p, import.meta.url).href;
 
-const NUM_ZH = ['壹', '贰', '叁'];
-const GRADE_ZH = {S: '甲上', A: '甲等', B: '乙等', C: '丙等'};
+const NUM_ZH = ['壹', '贰'];
+const GRADE_ZH = {S: '甲上', 'S+': '满堂', A: '甲等', B: '乙等', C: '丙等'};
 
 const CHAPTER_ART = {
   ch1: {
@@ -34,16 +34,6 @@ const CHAPTER_ART = {
     ctaNew: '入庄试绸',
     ctaDoing: '续排此折',
     ctaDone: '重演此折',
-  },
-  ch3: {
-    bg: 'bg/backstage_00_base.webp',
-    char: 'sprite/song_hold.webp',
-    charClass: 'char-song',
-    fg: 'bg/backstage_31_fg_curtain.webp',
-    fgClass: 'fg-curtain',
-    fx: 'snow',
-    era: '岁末 · 百戏无尽经营',
-    hook: '封箱前夕各路戏班急投西草市。审单构筑衣理、登台合鼓救场、攒银元置办祖传秘宝——看你能连彩几单！',
   },
 };
 
@@ -234,12 +224,12 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
   requestAnimationFrame(() => root.classList.add('on'));
 
   let unlocked = true;
-  const items = CHAPTERS.map((ch, idx) => {
+  const items = CHAPTERS.filter(ch => !ch.endless).map((ch, idx) => {
     const rec = safe[ch.id] ?? {};
-    const locked = ch.endless ? false : (ch.locked || !unlocked);
-    if (!ch.locked && !ch.endless) unlocked = unlocked && rec.done === true;
+    const locked = ch.locked || !unlocked;
+    if (!ch.locked) unlocked = unlocked && rec.done === true;
     const state = locked ? 'lock' : rec.done ? 'done' : rec.started ? 'doing' : 'new';
-    return {ch, idx, rec, locked, state, art: CHAPTER_ART[ch.id] ?? CHAPTER_ART.ch3};
+    return {ch, idx, rec, locked, state, art: CHAPTER_ART[ch.id]};
   });
 
   const bgLayers = items.map((it) => {
@@ -309,7 +299,7 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
     const gradeText = rec.done && rec.bestGrade ? (GRADE_ZH[rec.bestGrade] ?? `${rec.bestGrade}等`) : null;
     const gradeMark = gradeText ? el('span', {class: 'cine-grade-mark', text: gradeText}) : null;
 
-    // 操作入口：无框电影级微光文字按钮（第三章留白不放按钮）
+    // 操作入口：无框电影级微光文字按钮
     let actionBlock = null;
     if (!ch.locked) {
       const ctaText = locked
@@ -325,10 +315,7 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
         !locked ? el('span', {class: 'cta-arrow', text: '→', 'aria-hidden': 'true'}) : null,
       );
 
-      const recordBadge = ch.endless && (rec.bestDay || rec.bestSilver)
-        ? el('p', {class: 'cine-endless-rec', text: `最高连单 ${rec.bestDay ?? 0} · 最高赏银 ${rec.bestSilver ?? 0} 两`})
-        : null;
-      actionBlock = el('div', {class: 'cine-actions'}, enterBtn, recordBadge);
+      actionBlock = el('div', {class: 'cine-actions'}, enterBtn);
     }
 
     const inner = el('div', {class: `cine-detail${animate ? ' in' : ''}`},
@@ -425,7 +412,7 @@ export function openLedger({progress, mode = 'play', soundOn = true, onToggleSou
   bgLayers.forEach((l, i) => l.classList.toggle('on', i === activeIdx));
   renderPreview(items[activeIdx], false);
 
-  const total = Object.values(safe).reduce((n, r) => n + (r?.clues ?? 0), 0);
+  const total = items.reduce((n, {rec}) => n + (rec.clues ?? 0), 0);
   foot.append(el('span', {class: 'ledger-note', text: `旧物 ${total} / 4`}));
   if (mode === 'play') {
     foot.append(

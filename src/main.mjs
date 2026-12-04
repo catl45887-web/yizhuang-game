@@ -1,28 +1,62 @@
 // 《衣庄：西草市》流程
-// 标题 → 开头片 → 账簿 → 第一章（接单/改衣/试身/登台）→ 账簿 → 第二章（接单/改衣/排演/上台）
+// 新单：标题 → 开头片 → 第一章（接单/改衣/试身/登台）→ 账簿 → 第二章（接单/改衣/排演/上台）
 // → 结尾片 → 整版报纸 → 账簿（回顾）
-import {qs, el, wait, clamp, lerp, ease} from './util.mjs';
-import {loadManifest, preload, bgPaths} from './assets.mjs';
-import {Stage, DW, DH, worldToScreen} from './stage.mjs';
-import {Hud} from './ui.mjs';
-import {Bench} from './bench.mjs';
-import {Silk} from './silk.mjs';
-import {Cinema, MEDIA} from './media.mjs';
-import {openLedger, closeLedger} from './chapters.mjs';
-import {showOrder, showResult, showEnding, showPause, showArchive, closeSheet} from './sheet.mjs';
-import {sfx, unlock, startAmbient, setSound, setMusic, duck, setMood} from './audio.mjs';
-import {TEXT, CLUES, DEFAULT_CH1, DEFAULT_CH2, INSPECT_SPOTS, CHOICES, judge1, params2} from './data.mjs';
-import {runBeatPrompt} from './rhythm.mjs';
-import {runEndlessMode, hideRogueBar} from './roguelike.mjs';
+import {qs, el, wait, clamp, lerp, ease} from './util';
+import {loadManifest, preload, bgPaths, manifest} from './assets';
+import {Stage, DW, DH, worldToScreen} from './stage';
+import {Hud} from './ui';
+import {Bench} from './bench';
+import {Silk} from './silk';
+import {Cinema, MEDIA} from './media';
+import {openLedger, closeLedger} from './chapters';
+import {showOrder, showResult, showEnding, showPause, showArchive, closeSheet} from './sheet';
+import {sfx, unlock, startAmbient, setSound, setMusic, duck, setMood} from './audio';
+import {TEXT, CLUES, DEFAULT_CH1, DEFAULT_CH2, INSPECT_SPOTS, CHOICES, judge1, params2} from './data';
+import {runBeatPrompt, setRhythmPaused} from './rhythm';
+import {runEndlessMode, hideRogueBar} from './roguelike';
+import {getSaveCheckpoint, readSave, writeSave, clearSave} from './save';
+import {loadTitleFont} from './font';
+import './styles/tailwind.css';
+import './styles/ink.css';
+import '@fontsource-variable/noto-serif-sc';
 
-const SAVE = 'yizhuang-v6';
 const SP = (who, pose) => `sprite/${who}_${pose}.webp`;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const DYE_STYLE = {
   moon: {filter: 'brightness(1.06) contrast(1.02) saturate(0.92)', aura: 'rgba(220,235,232,.26)'},
   amber: {filter: 'sepia(0.18) saturate(1.18) brightness(1.03)', aura: 'rgba(242,196,118,.30)'},
   indigo: {filter: 'hue-rotate(14deg) saturate(1.08) brightness(0.93)', aura: 'rgba(130,158,208,.28)'},
 };
+
+// 定稿后的衣式上身：分层骨架 + 染色/绣样/翅长袖长绸长，替代整身切图。
+async function costumeRig(name, who, chapter, costume, opts = {}) {
+  await ensure(manifest.characters[who].layers.map(l => l.file));
+  return stage.costumeActor(name, who, chapter, costume, opts);
+}
+
+const BASE1 = {armLift: .15, turn: 0, sway: 0, lean: 0, headTurn: 0, hop: 0, crouch: 0};
+const TEST1_POSE = {
+  fit: ok => ({...BASE1, ...(ok ? {armLift: 1, lean: -.06, headTurn: .12} : {armLift: .42, lean: .18, headTurn: -.1})}),
+  door: ok => ({...BASE1, turn: .55, sway: .3, lean: .1, armLift: .25, headTurn: ok ? .1 : -.15}),
+  turn: ok => ({...BASE1, turn: -.65, sway: ok ? -.35 : -.55, lean: ok ? 0 : .2, armLift: .4}),
+  light: ok => ({...BASE1, armLift: .18, breath: .6, headTurn: ok ? 0 : .15, lean: ok ? 0 : .12}),
+};
+const SHOW1_POSE = {
+  walk: {...BASE1, armLift: .2},
+  side: {...BASE1, turn: .55, sway: .3, lean: .12, armLift: .25},
+  raise: {...BASE1, armLift: 1, lean: -.08, headTurn: .12},
+  turn: {...BASE1, turn: -.7, sway: -.4, armLift: .5},
+  stand: {...BASE1, armLift: .3, breath: .6},
+};
+const SHOW2_POSE = {
+  raise: {...BASE1, armLift: 1, lean: -.06, sway: .15},
+  turn: {...BASE1, turn: .6, sway: .4, armLift: .55},
+  spin: {...BASE1, turn: -.85, sway: -.5, armLift: .8, hop: .3},
+  lift: {...BASE1, armLift: .75, hop: .35, turn: .2},
+  rest: {...BASE1, armLift: .15, breath: .5},
+};
+const SILK_SPEED = {light: 2.2, mid: 1.5, heavy: .9};
 
 const game = {
   c1: {...DEFAULT_CH1},
@@ -33,34 +67,51 @@ const game = {
   notes: {ch1: [], ch2: []},
   stance: {ch1: null, ch2: null},
   progress: {},
+  checkpoint: 'ch1',
   tries: 0,
   busy: false,
   lastSilk: null,
 };
 
 let stage, hud, bench, silk, cinema;
+let chapterRun = 0;
 
 // ---------------------------------------------------------------- 存档
+let storageNoted = false;
+function noticeStorage(issue) {
+  if (issue === 'ok' || storageNoted) return;
+  storageNoted = true;
+  const msg = issue === 'full'
+    ? '浏览器存储已满，本局进度暂无法落盘。清理站点数据后可恢复保存。'
+    : issue === 'corrupt'
+      ? '旧存档读不出，已按新单开戏；不影响本次游玩。'
+      : '浏览器禁用了本地存储，本局进度只留在内存里，刷新即失。';
+  const note = el('div', {class: 'yz-note fixed bottom-4 left-1/2 z-[70] -translate-x-1/2 max-w-[92vw]'},
+    el('span', {text: msg}),
+    el('button', {class: 'yz-btn shrink-0', type: 'button', text: '知道了', onclick: () => note.remove()}),
+  );
+  qs('#app').append(note);
+}
+
 function save() {
-  try {
-    localStorage.setItem(SAVE, JSON.stringify({
-      c1: game.c1, c2: game.c2, found: game.found, cards: game.cards,
-      synergies: game.synergies, progress: game.progress,
-    }));
-  } catch {}
+  const data = {
+    c1: game.c1, c2: game.c2, found: game.found, cards: game.cards,
+    synergies: game.synergies, progress: game.progress, checkpoint: game.checkpoint,
+  };
+  noticeStorage(writeSave(data));
 }
 function restore() {
-  try {
-    const raw = localStorage.getItem(SAVE);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    Object.assign(game.c1, d.c1 ?? {});
-    Object.assign(game.c2, d.c2 ?? {});
-    game.found = d.found ?? {ch1: [], ch2: []};
-    game.cards = d.cards ?? [];
-    game.synergies = d.synergies ?? [];
-    game.progress = d.progress ?? {};
-  } catch {}
+  const {data, issue} = readSave();
+  noticeStorage(issue);
+  if (!data) return false;
+  Object.assign(game.c1, data.c1 ?? {});
+  Object.assign(game.c2, data.c2 ?? {});
+  game.found = {ch1: data.found?.ch1 ?? [], ch2: data.found?.ch2 ?? []};
+  game.cards = Array.isArray(data.cards) ? data.cards : [];
+  game.synergies = Array.isArray(data.synergies) ? data.synergies : [];
+  game.progress = data.progress ?? {};
+  game.checkpoint = getSaveCheckpoint(data);
+  return true;
 }
 
 function recordSynergy(s) {
@@ -104,13 +155,24 @@ function beatCaption(text, ms = 900) {
   setTimeout(() => p.classList.remove('on'), ms);
 }
 
-function toast(text, ms = 3400) {
+let toastHold, toastFade;
+function toast(text, ms = 3400, tone = 'notice') {
   const t = qs('#toast');
+  const status = qs('#event-status');
+  clearTimeout(toastHold);
+  clearTimeout(toastFade);
+  t.dataset.tone = tone;
   t.textContent = text;
+  status.textContent = text;
   t.hidden = false;
   t.classList.add('on');
-  clearTimeout(t._h);
-  t._h = setTimeout(() => { t.classList.remove('on'); setTimeout(() => (t.hidden = true), 320); }, ms);
+  toastHold = setTimeout(() => {
+    t.classList.remove('on');
+    toastFade = setTimeout(() => {
+      t.hidden = true;
+      status.textContent = '';
+    }, reducedMotion.matches ? 0 : 320);
+  }, ms);
 }
 
 function setBusy(v) { game.busy = v; if (v) qs('#prompt').hidden = true; }
@@ -135,14 +197,40 @@ function clickToContinue(label = '继续') {
   btn.title = label;
   return new Promise((res) => {
     const go = () => { btn.hidden = true; btn.removeEventListener('click', go); removeEventListener('keydown', key); res(); };
-    const key = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); go(); } };
+    const key = (e) => {
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      if (e.defaultPrevented || e.repeat || btn.hidden || stage.paused) return;
+      if (e.target?.closest?.('button, a[href], input, select, textarea, [contenteditable]')) return;
+      e.preventDefault();
+      btn.click();
+    };
     btn.addEventListener('click', go);
     addEventListener('keydown', key);
   });
 }
 
 // ---------------------------------------------------------------- 启动
+async function ensure(paths) {
+  const missing = await preload(paths);
+  if (missing.length) showAssetRetry(missing, paths);
+  return missing;
+}
+
+let retryNote = null;
+function showAssetRetry(missing, paths) {
+  retryNote?.remove();
+  retryNote = el('div', {class: 'yz-note fixed bottom-4 left-1/2 z-[70] -translate-x-1/2 max-w-[92vw]'},
+    el('span', {text: `有 ${missing.length} 件素材没加载出来，画面可能缺件。`}),
+    el('button', {
+      class: 'yz-btn shrink-0', type: 'button', text: '重试',
+      onclick: () => { retryNote?.remove(); retryNote = null; ensure(paths); },
+    }),
+  );
+  qs('#app').append(retryNote);
+}
+
 async function boot() {
+  loadTitleFont();
   await loadManifest();
   stage = new Stage(qs('#stage'));
   hud = new Hud();
@@ -151,15 +239,15 @@ async function boot() {
   cinema = new Cinema();
   window.__stage = stage;
   window.__game = game;
-  restore();
+  const hasSave = restore();
   bindChrome();
-  await preload([...bgPaths('street'), ...bgPaths('shop')]);
-  await preload(['sprite/song_stand.webp', 'sprite/axi_enter.webp']);
+  await ensure([...bgPaths('street'), ...bgPaths('shop')]);
+  await ensure(['sprite/song_stand.webp', 'sprite/axi_enter.webp']);
   qs('#boot').hidden = true;
   stage.scene('street');
   stage.cam({cx: DW / 2, cy: DH / 2, zoom: 1.02}, 0);
   stage.dust(14, {top: true});
-  showTitle();
+  showTitle(hasSave);
 }
 
 let stopTitleFx = null;
@@ -274,18 +362,34 @@ function startTitleFx() {
   };
 }
 
-function showTitle() {
+function showTitle(hasSave = false) {
   const t = qs('#title-screen');
+  const start = qs('#title-start');
+  const label = qs('#title-start-label');
+  const restart = qs('#title-restart');
+  const warning = qs('#title-restart-warning');
+  let confirming = false;
+  const setConfirmation = (active) => {
+    confirming = active;
+    label.textContent = active ? '确认重新开始' : hasSave ? '恢复存档' : '入庄 · 启幕';
+    restart.textContent = active ? '取消' : '重新开始';
+    warning.hidden = !active;
+    if (active) start.setAttribute('aria-describedby', warning.id);
+    else start.removeAttribute('aria-describedby');
+  };
+  restart.hidden = !hasSave;
+  setConfirmation(false);
+
   delete t.dataset.go;
   t.hidden = false;
   void t.offsetWidth;
   t.classList.add('on');
   document.body.classList.add('title-on');
   stopTitleFx = startTitleFx();
-  const go = async () => {
+  const go = async (next) => {
     if (t.dataset.go) return;
     t.dataset.go = '1';
-    t.removeEventListener('pointerdown', go);
+    t.onclick = start.onclick = restart.onclick = null;
     removeEventListener('keydown', key);
     unlock();
     startAmbient();
@@ -296,11 +400,43 @@ function showTitle() {
     stopTitleFx = null;
     t.hidden = true;
     document.body.classList.remove('title-on');
-    playOpening();
+    next();
   };
-  const key = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); go(); } };
-  t.addEventListener('pointerdown', go);
+  const key = (e) => {
+    if (e.defaultPrevented || e.repeat) return;
+    if (confirming && e.code === 'Escape') {
+      e.preventDefault();
+      setConfirmation(false);
+      restart.focus();
+      return;
+    }
+    if (hasSave || (e.code !== 'Space' && e.code !== 'Enter')) return;
+    if (e.target?.closest?.('button, a[href], input, select, textarea')) return;
+    e.preventDefault();
+    go(playOpening);
+  };
+  start.onclick = () => {
+    if (confirming) go(() => resetGame(playOpening));
+    else go(hasSave ? resumeSavedGame : playOpening);
+  };
+  restart.onclick = () => {
+    setConfirmation(!confirming);
+    restart.focus();
+  };
+  t.onclick = hasSave ? null : (e) => {
+    if (!e.target.closest('button')) go(playOpening);
+  };
   addEventListener('keydown', key);
+}
+
+function resumeSavedGame() {
+  if (game.checkpoint !== 'ending') {
+    startChapter(game.checkpoint);
+    return;
+  }
+  const {kind, lastGrade} = game.progress.ch2;
+  const ending = lastGrade === 'S+' ? 'legend' : kind === 'best' || kind === 'bad' ? kind : 'normal';
+  showNewspaper(ending, lastGrade);
 }
 
 async function playOpening() {
@@ -310,7 +446,7 @@ async function playOpening() {
   cinema.hide();
   duck(false);
   setBusy(false);
-  openChapters();
+  startChapter('ch1');
 }
 
 function cleanupTransientLayers() {
@@ -329,6 +465,7 @@ function cleanupTransientLayers() {
 }
 
 function openChapters() {
+  chapterRun += 1;
   cleanupTransientLayers();
   closeSheet();
   bench.close();
@@ -355,23 +492,28 @@ function openChapters() {
 }
 
 function startChapter(id) {
+  const run = ++chapterRun;
   cleanupTransientLayers();
   closeLedger();
   hud.show(true);
   if (id === 'ch1') {
+    game.checkpoint = 'ch1';
     game.progress.ch1 = {...(game.progress.ch1 ?? {}), started: true};
     save();
-    runChapter1();
+    runChapter1(run);
   } else if (id === 'ch2') {
+    game.checkpoint = 'ch2';
     game.progress.ch2 = {...(game.progress.ch2 ?? {}), started: true};
     save();
     runChapter2();
   } else if (id === 'ch3') {
+    game.checkpoint = 'ending';
     game.progress.ch3 = {...(game.progress.ch3 ?? {}), started: true};
     save();
     runEndlessMode({
       stage, hud, bench, game, save, toast,
       onRecordSynergy: recordSynergy,
+      archive: (back) => openArchive(back),
       onExit: () => openChapters(),
     });
   }
@@ -383,7 +525,7 @@ async function runInspect(chapterKey, sceneName, titleText) {
   if (!spots.length) return;
   clearClues();
   if (sceneName) {
-    await preload(bgPaths(sceneName));
+    await ensure(bgPaths(sceneName));
     stage.clearActors();
     stage.scene(sceneName);
     stage.cam({cx: DW / 2, cy: DH / 2, zoom: 1.02}, 700);
@@ -434,7 +576,7 @@ async function runInspect(chapterKey, sceneName, titleText) {
           game.notes[chapterKey].push(sp.note);
         }
         banner.querySelector('.ib-count').textContent = `已查 ${checked.size} / ${spots.length}`;
-        toast(`记入手记：${sp.note}`, 3200);
+        toast(`记入手记：${sp.note}`, 3200, 'clue');
         setBusy(false);
         if (checked.size >= spots.length) {
           const goBtn = banner.querySelector('.ib-go');
@@ -478,7 +620,9 @@ async function runInspect(chapterKey, sceneName, titleText) {
 }
 
 // ---------------------------------------------------------------- 第一关
-async function runChapter1() {
+async function runChapter1(run) {
+  // 返回戏目后，不再推进上一轮开场。
+  const isCurrent = () => run === chapterRun;
   game.tries = 0;
   chapterHead(TEXT.ch1.head);
   setSteps(0, ['接单', '探微', '改衣', '试身', '登台']);
@@ -487,7 +631,8 @@ async function runChapter1() {
   stage.dust(22, {top: true});
   setMood('shop');
   placeClues('shop', 'ch1');
-  await preload([SP('song', 'walk'), SP('song', 'stand'), SP('axi', 'enter'), SP('axi', 'order')]);
+  await ensure([SP('song', 'walk'), SP('song', 'stand'), SP('axi', 'enter'), SP('axi', 'order')]);
+  if (!isCurrent()) return;
   setBusy(true);
 
   // 阿喜从左边进来
@@ -496,8 +641,9 @@ async function runChapter1() {
     axi.x = lerp(150, 636, ease.out(k));
     axi.alpha = clamp(k * 2.2, 0, 1);
   });
+  if (!isCurrent()) return;
   await stage.swap('axi', SP('axi', 'order'), {}, 260);
-  await sayAll(TEXT.ch1.enter.slice(0, 1));
+  if (!await sayAll(TEXT.ch1.enter.slice(0, 1), isCurrent)) return;
 
   // 宋官从右侧门内进来
   const song = stage.sprite('song', SP('song', 'walk'), {x: 1250, ground: 748, scale: 512, alpha: 0});
@@ -505,22 +651,27 @@ async function runChapter1() {
     song.x = lerp(1250, 972, ease.out(k));
     song.alpha = clamp(k * 1.5, 0, 1);
   });
+  if (!isCurrent()) return;
   await stage.swap('song', SP('song', 'stand'), {}, 340);
-  await sayAll(TEXT.ch1.enter.slice(1));
+  if (!await sayAll(TEXT.ch1.enter.slice(1), isCurrent)) return;
   hud.hush();
 
   // 关键态度抉择
   setBusy(false);
   const pick = await hud.choose(CHOICES.ch1.prompt, CHOICES.ch1.options);
+  if (!isCurrent()) return;
   game.stance.ch1 = pick.effect;
   setBusy(true);
   await hud.say(pick.reply.who, pick.reply.text);
+  if (!isCurrent()) return;
   hud.hush();
   setBusy(false);
 
   await openOrderSheet(1);
+  if (!isCurrent()) return;
   setSteps(1, ['接单', '探微', '改衣', '试身', '登台']);
   await runInspect('ch1', 'backstage', '先赴广和楼后台，查明窄门与旧衣症结');
+  if (!isCurrent()) return;
   // 回到衣庄铺面准备试身
   stage.scene('shop');
   stage.cam({cx: 900, cy: 470, zoom: 1.08}, 0);
@@ -530,8 +681,12 @@ async function runChapter1() {
   openBench1();
 }
 
-function sayAll(lines) {
-  return lines.reduce((p, l) => p.then(() => hud.say(l.who, l.text)), Promise.resolve());
+async function sayAll(lines, isCurrent = () => true) {
+  for (const line of lines) {
+    if (!isCurrent()) return false;
+    await hud.say(line.who, line.text, {voice: line.voice});
+  }
+  return isCurrent();
 }
 
 function openOrderSheet(ch) {
@@ -574,7 +729,7 @@ function focusHot(slot) {
   if (!slot) return;
   setTimeout(() => {
     const hot = qs(`.hot[data-slot="${slot}"]`);
-    if (!hot) return;
+    if (!hot || bench.openSlot) return;
     hot.classList.add('pulse');
     bench.openTray(slot, hot);
   }, 340);
@@ -600,7 +755,9 @@ async function runTests1() {
   const {list} = judgeStage1();
   const ds = DYE_STYLE[game.c1.dye] ?? DYE_STYLE.moon;
   if (stage.get('axi')) await stage.swap('axi', SP('axi', 'inspect'), {x: 566, ground: 748}, 300);
-  await stage.swap('song', SP('song', 'stand'), {filter: ds.filter, aura: ds.aura}, 300);
+  const song = await costumeRig('song', 'song', 1, game.c1, {x: 972, ground: 748, scale: 512, aura: ds.aura});
+  song.alpha = 0;
+  await anim(300, (k) => { song.alpha = k; });
 
   for (let i = 0; i < TEXT.ch1.tests.length; i++) {
     const t = TEXT.ch1.tests[i];
@@ -609,14 +766,14 @@ async function runTests1() {
       : t.key === 'door' ? {cx: 1010, cy: 470, zoom: 1.26}
       : t.key === 'turn' ? {cx: 1000, cy: 480, zoom: 1.28}
       : {cx: 980, cy: 430, zoom: 1.30}, 720);
-    await stage.swap('song', SP('song', ok ? t.pose : (t.key === 'door' ? 'side' : t.pose)), {filter: ds.filter, aura: ds.aura}, 340);
-    const song = stage.get('song');
+    await stage.poseTo('song', TEST1_POSE[t.key](ok), 340);
     await wait(200);
 
     // 每次都有一个具体的小动作，不是纯切图
     if (t.key === 'fit') {
-      await anim(640, (k) => { song.y = song.ground - Math.sin(k * Math.PI) * 7; });
-      song.y = song.ground;
+      const g0 = song.ground;
+      await anim(640, (k) => { song.ground = g0 - Math.sin(k * Math.PI) * 7; });
+      song.ground = g0;
     } else if (t.key === 'door') {
       await anim(780, (k) => { song.x = lerp(972, 1014, ease.inOut(k)); });
     } else if (t.key === 'turn') {
@@ -657,7 +814,7 @@ async function runShow1() {
   setBusy(true);
   hud.hush();
   await clickToContinue('送他登台');
-  await preload([...bgPaths('stage'), SP('song', 'raise'), SP('song', 'turn'), SP('song', 'side')]);
+  await ensure(bgPaths('stage'));
   clearClues();
   stage.clearActors();
   stage.scene('stage');
@@ -681,19 +838,24 @@ async function runShow1() {
   ];
 
   // 第一拍：从侧幕走进灯下
-  let act = stage.sprite('perf', SP('song', 'walk'), {x: 240, ground: 812, scale: 600, alpha: 0, filter: ds.filter, aura: ds.aura});
+  let act = await costumeRig('perf', 'song', 1, game.c1, {x: 240, ground: 812, scale: 600, alpha: 0, aura: ds.aura, seed: 2});
+  act.walk = true;
   sfx.wood?.();
   await anim(1200, (k) => {
     act.alpha = clamp(k * 2.4, 0, 1);
     act.x = lerp(240, beats[0].x, ease.out(k));
   });
+  act.walk = false;
+  await stage.poseTo('perf', SHOW1_POSE.walk, 300);
   beatCaption(TEXT.ch1.show.beats[0], 850);
 
   const rhythmResults = [];
   for (let i = 1; i < beats.length; i++) {
     const b = beats[i];
+    act.walk = true;
     await anim(560, (k) => { act.x = lerp(act.x, b.x, ease.inOut(k)); });
-    act = await stage.swap('perf', SP('song', b.pose), {x: b.x, ground: 812, scale: 600, filter: ds.filter, aura: ds.aura}, 280);
+    act.walk = false;
+    await stage.poseTo('perf', SHOW1_POSE[b.pose], 280);
     if (b.rhythm) {
       const res = await runBeatPrompt({
         stage,
@@ -747,6 +909,7 @@ function finishChapter1(rhythmResults = []) {
   };
   if (all && !game.cards.includes('hat')) game.cards.push('hat');
   if (mark >= 6 && !game.cards.includes('met')) game.cards.push('met');
+  game.checkpoint = game.progress.ch2?.done === true ? 'ending' : 'ch2';
   save();
   setMood('shop');
   showResult({
@@ -792,7 +955,7 @@ async function runChapter2() {
   stage.dust(18, {top: true, color: '238,206,168'});
   setMood('shop');
   placeClues('dusk', 'ch2');
-  await preload([...bgPaths('dusk'), SP('envoy', 'stand'), SP('axi', 'greet')]);
+  await ensure([...bgPaths('dusk'), SP('envoy', 'stand'), SP('axi', 'greet')]);
   setBusy(true);
 
   const axi = stage.sprite('axi', SP('axi', 'greet'), {x: 604, ground: 748, scale: 470, alpha: 0});
@@ -873,8 +1036,7 @@ async function runShow2(res, p) {
   setBusy(true);
   hud.hush();
   await clickToContinue('上台');
-  await preload(['stage4/beat1.webp', 'stage4/beat2.webp', 'stage4/beat3.webp', 'stage4/beat4.webp',
-    SP('dancer', 'raise'), SP('dancer', 'turn'), SP('dancer', 'spin'), SP('dancer', 'rest')]);
+  await ensure(['stage4/beat1.webp', 'stage4/beat2.webp', 'stage4/beat3.webp', 'stage4/beat4.webp']);
   hud.hush();
   const kind = res.pass ? 'best' : (res.shi && res.jing && res.safe ? 'normal' : 'bad');
   const poses = kind === 'bad'
@@ -897,13 +1059,15 @@ async function runShow2(res, p) {
   for (let i = 0; i < poses.length; i++) {
     stage.backdrop(`stage4/beat${i + 1}.webp`, 650);
     if (i === 0) {
-      const d = stage.sprite('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600, alpha: 0, aura});
+      const d = await costumeRig('dancer', 'dancer', 2, game.c2,
+        {x: 880, ground: 806, scale: 600, alpha: 0, aura, seed: 3, silkSpeed: SILK_SPEED[game.c2.weight] ?? 1.5});
+      await stage.poseTo('dancer', SHOW2_POSE[poses[i]], 420);
       sfx.drum?.(false);
       await anim(800, (k) => { d.alpha = clamp(k * 2, 0, 1); });
       beatCaption(TEXT.ch2.show.beats?.[0] ?? '抬袖', 850);
       await wait(520);
     } else {
-      await stage.swap('dancer', SP('dancer', poses[i]), {x: 880, ground: 806, scale: 600, aura}, 420);
+      await stage.poseTo('dancer', SHOW2_POSE[poses[i]], 420);
       if (i === 1) stage.petals(18);
       const isCrisis = i === 2;
       const isFinale = i === 3;
@@ -943,8 +1107,10 @@ function finishChapter2(res, kind, p = {}, rhythmResults = []) {
     ...prev, done: true, started: true, kind,
     bestGrade: rankMax(prev.bestGrade, g),
     clues: game.found.ch2.length,
+    lastGrade: g,
   };
   if (kind !== 'bad' && !game.cards.includes('silk')) game.cards.push('silk');
+  game.checkpoint = 'ending';
   save();
   showResult({
     seal: g === 'S+' ? '绝' : kind === 'bad' ? '险' : '成',
@@ -999,7 +1165,8 @@ function showNewspaper(kind, grade) {
       if (!game.cards.includes('met')) { game.cards.push('met'); save(); }
       sfx.page?.();
     },
-    onArchive: () => openArchive(),
+    onArchive: () => openArchive(() => showNewspaper(kind, grade)),
+    onEndless: () => startChapter('ch3'),
     onNext: () => {
       closeSheet();
       hud.show(false);
@@ -1023,8 +1190,9 @@ function showNewspaper(kind, grade) {
   });
 }
 
-function resetGame() {
-  localStorage.removeItem(SAVE);
+function resetGame(afterReset = showTitle) {
+  chapterRun += 1;
+  clearSave();
   game.c1 = {...DEFAULT_CH1};
   game.c2 = {...DEFAULT_CH2};
   game.found = {ch1: [], ch2: []};
@@ -1033,6 +1201,7 @@ function resetGame() {
   game.notes = {ch1: [], ch2: []};
   game.stance = {ch1: null, ch2: null};
   game.progress = {};
+  game.checkpoint = 'ch1';
   game.tries = 0;
   game.lastSilk = null;
   bench.close();
@@ -1046,17 +1215,23 @@ function resetGame() {
   stage.clearActors();
   stage.backdrop(null, 200);
   stage.scene('street');
-  showTitle();
+  afterReset();
 }
 
 // ---------------------------------------------------------------- 彩蛋
+const cluePointer = {x: -1e4, y: -1e4};
+const trackCluePointer = (e) => { cluePointer.x = e.clientX; cluePointer.y = e.clientY; };
+document.addEventListener('pointermove', trackCluePointer, {passive: true});
+document.addEventListener('pointerdown', trackCluePointer, {passive: true});
+
 function placeClues(sceneName, chapterKey) {
   const host = qs('#clue-hit');
   host.innerHTML = '';
   const list = (CLUES[chapterKey] ?? []).filter((c) => c.scene === sceneName);
   for (const c of list) {
     if (game.found[chapterKey].includes(c.id)) continue;
-    const b = el('button', {class: 'clue-hit', 'data-id': c.id, 'aria-label': c.label, title: '看看'});
+    const b = el('button', {class: 'clue-hit', 'data-id': c.id, 'aria-label': `线索：${c.label}`, title: '看看'});
+    b.innerHTML = '<i class="clue-halo"></i><i class="clue-mote m1"></i><i class="clue-mote m2"></i><i class="clue-mote m3"></i><b class="clue-tag">线索</b>';
     host.append(b);
     b.onclick = () => takeClue(chapterKey, c, b);
   }
@@ -1069,10 +1244,25 @@ function placeClues(sceneName, chapterKey) {
       const sp = worldToScreen(stage, c.at.x, c.at.y);
       b.style.left = `${sp.x}px`;
       b.style.top = `${sp.y}px`;
+      // 指针靠近时线索"醒过来"：光晕收紧、亮度提升、签条浮现
+      const d = Math.hypot(sp.x - cluePointer.x, sp.y - cluePointer.y);
+      const near = Math.max(0, Math.min(1, 1 - d / 240));
+      b.style.setProperty('--near', near.toFixed(2));
+      b.classList.toggle('is-near', near > 0.5);
     });
     host._raf = requestAnimationFrame(tick);
   };
   tick();
+}
+
+function clueBurst(x, y) {
+  const host = qs('#app');
+  if (!host) return;
+  const w = el('div', {class: 'clue-wave'});
+  w.style.left = `${x}px`;
+  w.style.top = `${y}px`;
+  host.append(w);
+  setTimeout(() => w.remove(), 950);
 }
 
 function clearClues() {
@@ -1085,11 +1275,16 @@ function clearClues() {
 function takeClue(chapterKey, c, btn) {
   if (game.found[chapterKey].includes(c.id)) return;
   game.found[chapterKey].push(c.id);
+  if (!reducedMotion.matches) {
+    const r = btn.getBoundingClientRect();
+    clueBurst(r.left + r.width / 2, r.top + r.height / 2);
+    stage.burst(c.at.x, c.at.y, 12, {color: '250,224,158', speed: 105});
+  }
   btn.remove();
   sfx.coin?.();
   // 只提醒，不开档案；立刻改玩法
   const eff = c.effect;
-  toast(`拾到线索：${c.title}　${eff}`, 3800);
+  toast(`拾到线索：${c.title}　${eff}`, 3800, 'clue');
   if (chapterKey === 'ch1' && c.id === 'ruler') {
     // 门幅余量当场生效：试身时多算一指
   }
@@ -1114,18 +1309,22 @@ function openArchive(back) {
   });
 }
 
+function resumeWorld() { stage.paused = false; silk.setPaused(false); setRhythmPaused(false); duck(false); }
+
 function openPause(backLabel, onBack) {
   const soundOn = qs('#btn-sound').getAttribute('aria-pressed') === 'true';
   showPause({
     sound: soundOn,
     onToggleSound: () => toggleSound(),
-    onResume: () => { closeSheet(); stage.paused = false; duck(false); },
+    onResume: () => { closeSheet(); resumeWorld(); },
     onBack,
     backLabel,
-    onRestart: () => { stage.paused = false; resetGame(); },
+    onRestart: () => { resumeWorld(); resetGame(); },
     onArchive: () => openArchive(() => openPause(backLabel, onBack)),
   });
   stage.paused = true;
+  silk.setPaused(true);
+  setRhythmPaused(true);
   duck(true);
 }
 
@@ -1139,14 +1338,16 @@ function toggleSound() {
 
 // ---------------------------------------------------------------- 顶栏
 function bindChrome() {
-  qs('#btn-pause').onclick = () => openPause('回到账簿', () => { stage.paused = false; openChapters(); });
+  qs('#btn-pause').onclick = () => openPause('回到账簿', () => { resumeWorld(); openChapters(); });
   qs('#btn-archive').onclick = () => {
     stage.paused = true;
+    silk.setPaused(true);
+    setRhythmPaused(true);
     duck(true);
-    openArchive(() => { stage.paused = false; duck(false); });
+    openArchive(() => { stage.paused = false; silk.setPaused(false); setRhythmPaused(false); duck(false); });
   };
   qs('#btn-sound').onclick = toggleSound;
-  qs('#btn-back').onclick = () => openPause('回到账簿', () => { stage.paused = false; openChapters(); });
+  qs('#btn-back').onclick = () => openPause('回到账簿', () => { resumeWorld(); openChapters(); });
 
   const rotateOk = qs('#rotate-ok');
   if (rotateOk) rotateOk.onclick = () => {

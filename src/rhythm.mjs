@@ -1,8 +1,11 @@
 // 登台锣鼓踩拍与临场险情救场引擎（支持顿帧、金光、满堂喝彩漂浮书法字）
-import {el, qs, clamp} from './util.mjs';
-import {sfx} from './audio.mjs';
+import {el, qs, clamp} from './util';
+import {sfx} from './audio';
 
 const CHEERS = ['好！', '绝！', '满堂彩！', '妙极！', '稳！'];
+
+let paused = false;
+export function setRhythmPaused(v) { paused = !!v; }
 
 function ensureLayer() {
   let root = qs('#rhythm-layer');
@@ -72,7 +75,8 @@ export function runBeatPrompt({
   requestAnimationFrame(() => root.classList.add('on'));
 
   return new Promise((resolve) => {
-    const start = performance.now();
+    let elapsed = 0;
+    let last = 0;
     let settled = false;
     let tick1 = false, tick2 = false;
     let raf = 0;
@@ -137,8 +141,7 @@ export function runBeatPrompt({
     };
 
     const triggerHit = () => {
-      if (settled) return;
-      const elapsed = performance.now() - start;
+      if (settled || paused) return;
       // 防止刚弹出来误触
       if (elapsed < 160) return;
       const targetTime = durationMs * targetK;
@@ -165,7 +168,13 @@ export function runBeatPrompt({
 
     const step = (now) => {
       if (settled) return;
-      const elapsed = now - start;
+      // 时间戳累加：暂停期间鼓点停走，120Hz/60Hz 窗口一致
+      if (paused) last = 0;
+      else {
+        const dt = last ? Math.min(64, now - last) : 16;
+        last = now;
+        elapsed += dt;
+      }
       const k = clamp(elapsed / durationMs, 0, 1);
       bead.style.left = `${k * 100}%`;
       if (!tick1 && k >= 0.26) { tick1 = true; sfx.wood?.(); }

@@ -1,0 +1,145 @@
+#cinema .cinema-ornament-library {
+  position: absolute;
+  pointer-events: none;
+}
+
+#cinema .cinema-stage {
+  container: cinema-frame / inline-size;
+  width: min(100%, calc(100dvh * 16 / 9));
+  --cinema-control-inset: clamp(8px, 1.9cqw, 24px);
+  --cinema-control-bottom: max(clamp(6px, 2.2cqw, 30px), env(safe-area-inset-bottom, 0px));
+}
+
+#cinema .cinema-caption-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#cinema .cinema-caption {
+  --caption-thread: var(--gold-2);
+  --caption-ink: color-mix(in srgb, var(--ink) 38%, transparent);
+  position: absolute;
+  left: 50%;
+  bottom: clamp(3px, .85vw, 11px);
+  display: grid;
+  justify-items: center;
+  row-gap: 2px;
+  width: max-content;
+  max-width: min(calc(100% - 12px), 46em);
+  margin: 0;
+  padding: 2px .85em 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--caption-ink) 15% 85%, transparent);
+  color: var(--paper);
+  font: 510 clamp(12px, .94vw, 14px) / 1.4 var(--serif);
+  letter-spacing: .035em;
+  text-align: center;
+  text-shadow: 0 1px 2px var(--ink), 0 0 4px var(--ink);
+  animation: cinema-caption-ink-in .15s ease-out both;
+}
+
+#cinema .cinema-caption-text {
+  display: block;
+  max-width: 100%;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#cinema .cinema-caption-ornament {
+  display: block;
+  inline-size: min(100%, 82px);
+  block-size: 9px;
+  color: var(--caption-thread);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#cinema .cinema-caption-ornament--bottom {
+  inline-size: min(100%, 96px);
+  opacity: .8;
+}
+
+#cinema .cinema-caption--spoken {
+  --corner-width: calc(200px + max(var(--cinema-control-inset), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  max-width: min(calc(100% - 2 * var(--corner-width)), 46em);
+}
+
+#cinema .cinema-caption--editorial {
+  --caption-thread: color-mix(in srgb, var(--gold-2), var(--paper-2) 27%);
+  top: clamp(5px, 1vw, 13px);
+  bottom: auto;
+  color: var(--paper-2);
+  font-size: clamp(12px, .88vw, 13px);
+  font-weight: 475;
+  letter-spacing: .055em;
+}
+
+#cinema #cinema-ui {
+  left: max(var(--cinema-control-inset), env(safe-area-inset-left, 0px));
+  bottom: var(--cinema-control-bottom);
+}
+
+#cinema .cine-btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+#cinema #cinema-ui .cine-btn {
+  isolation: isolate;
+  padding-inline: 11px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+/* A compact pill inside the full 44px touch target. */
+#cinema #cinema-ui .cine-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0;
+  border: 1px solid var(--cine-btn-edge);
+  border-radius: 999px;
+  background: var(--cine-btn-ink);
+  backdrop-filter: blur(6px);
+  transition: inherit;
+  pointer-events: none;
+}
+
+#cinema #cinema-ui .cine-btn .ink-after {
+  inset: 7px 1px;
+  border-radius: 999px;
+}
+
+#cinema #cinema-skip {
+  right: max(var(--cinema-control-inset), env(safe-area-inset-right, 0px));
+  bottom: var(--cinema-control-bottom);
+  min-block-size: max(44px, 7.2%);
+}
+
+@keyframes cinema-caption-ink-in {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+
+@container cinema-frame (max-width: 640px) {
+  #cinema .cinema-caption-ornament { block-size: 8px; }
+  #cinema #cinema-skip { padding-inline: 12px; }
+  #cinema .cinema-caption--spoken {
+    bottom: calc(var(--cinema-control-bottom) + 49px);
+    max-width: min(calc(100% - 12px), 46em);
+    row-gap: 1px;
+    padding: 0 .6em 1px;
+  }
+  #cinema .cinema-caption--spoken .cinema-caption-ornament { block-size: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cinema .cinema-caption { animation: none; }
+}

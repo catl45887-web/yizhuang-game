@@ -1,7 +1,7 @@
 // 纸面：急帖、结算、衣谱、暂停、终局报纸。
-import {el, qs} from './util.mjs';
-import {CARDS, TEXT, SYNERGIES} from './data.mjs';
-import {manifest} from './assets.mjs';
+import {el, qs, reducedMotion} from './util';
+import {CARDS, TEXT, SYNERGIES} from './data';
+import {manifest} from './assets';
 
 const asset = p => new URL('../assets/' + p, import.meta.url).href;
 const sheet = () => qs('#sheet');
@@ -68,11 +68,20 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
   const meta = ORDER_META[chNum] ?? ORDER_META[1];
 
   let accepted = false;
+  let acceptTimer;
+  const finishAccept = () => {
+    closeSheet();
+    onAccept?.();
+  };
   const accept = () => {
     if (accepted) return;
     accepted = true;
-    closeSheet();
-    onAccept?.();
+    if (reducedMotion()) {
+      finishAccept();
+      return;
+    }
+    acceptBtn.classList.add('is-order-accepted');
+    acceptTimer = window.setTimeout(finishAccept, 180);
   };
 
   // 左侧实体折叠急帖 + 铜镇纸（压在暗调案面上，保留视觉焦点）
@@ -129,8 +138,10 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
     type: 'button',
     onclick: accept,
   },
-    el('span', {class: 'cta-text', text: '接手此单'}),
-    el('span', {class: 'cta-arrow', text: '▸', 'aria-hidden': 'true'}),
+    el('span', {class: 'cta-text', text: '收下此单'}),
+    el('span', {class: 'order-cta-stub', 'aria-hidden': 'true'},
+      el('span', {class: 'order-cta-stamp'}, el('span', {text: '收帖'})),
+    ),
   );
 
   const card = el('div', {class: 'sheet-card order'},
@@ -154,7 +165,10 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
     }
   };
   window.addEventListener('keydown', onKey);
-  sheetCleanup = () => window.removeEventListener('keydown', onKey);
+  sheetCleanup = () => {
+    window.removeEventListener('keydown', onKey);
+    clearTimeout(acceptTimer);
+  };
 }
 
 // ------------------------------------------------------------------ 结算
@@ -320,7 +334,7 @@ export function showPause({sound = true, onToggleSound, onResume, onBack, backLa
 
 // ------------------------------------------------------------------ 终局报纸（整版）
 export function showEnding(args) {
-  const {headline, lead, date, grade, photo, onReveal, onArchive, onNext} = args;
+  const {headline, lead, date, grade, photo, onReveal, onArchive, onNext, onEndless} = args;
   const host = sheet();
   host.classList.add('endpaper');
 
@@ -351,8 +365,11 @@ export function showEnding(args) {
   );
 
   const tools = el('div', {class: 'news-tools'},
-    el('button', {class: 'btn ghost', text: '衣理档案', onclick: () => onArchive?.()}),
-    el('button', {class: 'btn', text: '返回戏目', onclick: () => { closeSheet(); onNext?.(); }}),
+    el('button', {class: 'btn ghost', type: 'button', text: '衣理档案', onclick: () => onArchive?.()}),
+    el('button', {class: 'btn', type: 'button', text: '返回戏目', onclick: () => { closeSheet(); onNext?.(); }}),
+    onEndless
+      ? el('button', {class: 'btn ghost', type: 'button', text: '开启无尽模式', onclick: () => { closeSheet(); onEndless(); }})
+      : null,
     el('p', {class: 'fine', text: `${date}　·　评级 ${grade}　·　戏中情节为创作，不作史料依据`}),
   );
 

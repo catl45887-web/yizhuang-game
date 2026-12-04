@@ -1,11 +1,13 @@
 // 混合音频引擎：优先加载 assets/audio/audio-config.json 中的真实 BGM/音效/配音，
 // 未配置或加载失败时平滑回退到内置 WebAudio 合成音，零 404 报错。
+import {assetUrl} from './assets';
+
 let ctx = null;
 let master = null;
 let noise = null;
 export const state = {sound: true, music: true};
 
-const AUDIO_BASE = new URL('../assets/audio/', import.meta.url).href;
+const AUDIO_BASE = assetUrl('audio/');
 let config = {
   bgm: {street: null, shop: null, tense: null, stage: null},
   cueStart: {street: 0, shop: 0, tense: 12, stage: 38},
@@ -30,7 +32,6 @@ fetch(AUDIO_BASE + 'audio-config.json')
     if (!json) return;
     config = {...config, ...json, bgm: {...config.bgm, ...(json.bgm ?? {})}, sfx: {...config.sfx, ...(json.sfx ?? {})}, voice: {...config.voice, ...(json.voice ?? {})}};
     configReady = true;
-    preloadVoices();
     if (state.music && (ctx || activeBgm)) syncBgmTrack(currentMood, 1200);
   })
   .catch(() => {});
@@ -248,22 +249,18 @@ function syncBgmTrack(moodName, ms = 2400) {
   return true;
 }
 
-// ---------------------------------------------------------------- 剧情配音（预加载 + 零延迟 + 返回句柄供字幕同步）
+// ---------------------------------------------------------------- 剧情配音（按需加载 + 返回句柄供字幕同步）
 const voiceCache = new Map();
 let currentVoice = null;
-
-function preloadVoices() {
-  if (!config.voice) return;
-  for (const rel of Object.values(config.voice)) {
-    if (!rel) continue;
-    const url = AUDIO_BASE + rel;
-    if (!voiceCache.has(url)) {
-      const a = new Audio(url);
-      a.preload = 'auto';
-      voiceCache.set(url, a);
-    }
-  }
-}
+// 第二章重录交付：来客是青年男声、独立于天女，四句归来客；阿喜补录整句。
+// 键为「说话人:现台词」，值指向重录后的实际音频文件。
+const VOICE_OVERRIDE = {
+  '来客:掌柜的，我家先生今晚试演新戏，嘱我带画卷和白绸来。一回身，绸尾总慢半拍，还会扫到右边的花篮，劳烦把长度和固定点调一下。': 'voice/ch2_01_envoy.wav',
+  '阿喜:原来是替名角递的无名急帖。先在案上试一遍，再去台口看轨迹。': 'voice/ch2_02_axi.wav',
+  '来客:这幅敦煌残卷上，飞天的飘带不是死垂着的——人先转，风后到。绸太短铺不满台口，太长又怕扫着台口灯。': 'voice/ch2_ins_scroll.wav',
+  '来客:西草市果然懂规矩。外头守旧派都等着看笑话，今晚这身衣裳，就托付给掌柜了。': 'voice/ch2_rep_calm.wav',
+  '来客:说得好！古装新戏本就要让衣裳跟着身子飞起来——咱们这就上案。': 'voice/ch2_rep_fly.wav',
+};
 
 export function stopVoice() {
   if (currentVoice) {
@@ -280,6 +277,8 @@ export function playVoice(voiceId, {who = '', text = ''} = {}) {
   stopVoice();
   if (!state.sound || !config.voice) return null;
   const rel =
+    (voiceId && VOICE_OVERRIDE[voiceId]) ||
+    (who && text && VOICE_OVERRIDE[`${who}:${text}`]) ||
     (voiceId && config.voice[voiceId]) ||
     (who && text && config.voice[`${who}:${text}`]) ||
     (text && config.voice[text]) ||

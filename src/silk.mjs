@@ -1,7 +1,7 @@
 // 势点排演：按住光点后才启鼓点条，实景绘制花篮与台口灯障碍物，拖出回身轨迹、听鼓松手。
-import {el, qs, clamp, lerp} from './util.mjs';
-import {VERDICT2} from './data.mjs';
-import {sfx} from './audio.mjs';
+import {el, qs, clamp, lerp} from './util';
+import {VERDICT2} from './data';
+import {sfx} from './audio';
 
 const AXIS = {x: .586, y: .614};        // 轴心（相对画面）
 const BASKET = {x: .81, y: .644, r: .056};
@@ -138,6 +138,8 @@ export class Silk {
     this.handle.hidden = false;
     this.tick.style.left = '0%';
     this.drumT = -1; // 按住光点后才启鼓点条，不提前偷跑！
+    this.paused = false;
+    this._lastT = 0;
     if (this.meterWin) {
       this.meterWin.style.left = `${this.winStart * 100}%`;
       this.meterWin.style.width = `${(this.winEnd - this.winStart) * 100}%`;
@@ -152,20 +154,26 @@ export class Silk {
     return new Promise((res) => { this._resolve = res; });
   }
 
-  _tick = () => {
+  _tick = (now) => {
     if (this.done) return;
-    if (this.drumT >= 0) {
-      this.drumT += 16;
+    if (this.paused) { this._lastT = 0; }
+    else if (this.drumT >= 0) {
+      // 时间戳驱动：120Hz/60Hz 下鼓点窗口一致
+      const dt = this._lastT ? Math.min(64, now - this._lastT) : 16;
+      this._lastT = now;
+      this.drumT += dt;
       const k = clamp(this.drumT / DWELL, 0, 1);
       this.tick.style.left = `${k * 100}%`;
       if (k >= 1) { this.drumT = -1; this.release(true); return; }
-    }
+    } else this._lastT = 0;
     this._raf = requestAnimationFrame(this._tick);
   };
 
+  setPaused(v) { this.paused = !!v; this._lastT = 0; }
+
   _loop = () => {
     if (this.done) return;
-    this._draw();
+    if (!this.paused) this._draw();
     this._rafDraw = requestAnimationFrame(this._loop);
   };
 

@@ -1,7 +1,8 @@
 // POV 裁衣案：真实工作台 + 匠人验衣工具（侧灯试照 / 二尺七门规 / 匠人手记）+ 衣理词条实时共振。
-import {el, qs, clamp} from './util.mjs';
-import {OPTIONS, SPOTS, unionBox, judge1, params2, matchSynergies} from './data.mjs';
-import {sfx} from './audio.mjs';
+import {el, qs, clamp} from './util';
+import {OPTIONS, SPOTS, unionBox, judge1, params2, matchSynergies} from './data';
+import {sfx} from './audio';
+import {Bench3D} from './bench3d';
 
 const DYE = {
   moon: {a: '#eef2e8', b: '#c2ccbe', c: '#7d8a82', hi: '#ffffff'},
@@ -232,6 +233,25 @@ export class Bench {
     this.noteDrawer = el('div', {class: 'bench-notes', id: 'bench-notes', hidden: true});
     this.root.append(this.toolBar, this.noteDrawer);
 
+    // 立体试衣：WebGL 可用时常驻控制台；不可用则回退平面 SVG
+    this.view3d = new Bench3D(this.garment);
+    this.view3d.onPick = (slot) => { sfx.tap?.(); this.openTray(slot, null); };
+    this.rail3d = el('div', {class: 'yz-rail bench3d-rail', id: 'bench3d-rail', hidden: !this.view3d.ok});
+    qs('#bench-foot').prepend(this.rail3d);
+    if (this.view3d.ok) {
+      this.garment.classList.add('is3d');
+      document.body.classList.add('bench3d-on');
+      this.buildRail();
+    }
+
+    // 窄屏热区偏小：顶部补一排 ≥44px 的部件入口，与母图热区等效
+    this.slotBar = el('div', {class: 'bench-slots', id: 'bench-slots'});
+    this.root.append(this.slotBar);
+    this.slotBar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-slot]');
+      if (b) { sfx.tap?.(); this.openTray(b.dataset.slot, null); }
+    });
+
     this.hots.addEventListener('click', (e) => {
       const b = e.target.closest('[data-slot]');
       if (b) { sfx.tap?.(); this.openTray(b.dataset.slot, b); }
@@ -249,6 +269,10 @@ export class Bench {
     this.chapter = chapter;
     this.costume = {...costume};
     this.notes = notes;
+    this.slotBar.innerHTML = '';
+    for (const s of SPOTS['ch' + chapter]) {
+      this.slotBar.append(el('button', {class: 'yz-btn', type: 'button', text: s.label, 'data-slot': s.slot}));
+    }
     this._onPrimary = onPrimary;
     this._onSynergy = onSynergy;
     this.tools = {lamp: false, gauge: false, notesOpen: false, ruler};
@@ -267,6 +291,7 @@ export class Bench {
     this.buildTools();
     this.buildHots();
     this.render();
+    this.view3d.setActive(true);
   }
 
   close() {
@@ -274,7 +299,73 @@ export class Bench {
     document.body.classList.remove('bench-on');
     this.closeTray();
     this.noteDrawer.hidden = true;
+    this.view3d.setActive(false);
     setTimeout(() => { this.root.hidden = true; }, 260);
+  }
+
+  // 常驻立体控制台：拨杆即改即见，不藏进设置弹层
+  buildRail() {
+    const v = this.view3d;
+    const rail = this.rail3d;
+    rail.innerHTML = '';
+    const toggle = (key, label) => el('button', {
+      class: 'yz-toggle', type: 'button', text: label,
+      'aria-pressed': String(v.view[key]),
+      onclick: () => {
+        v.setView({[key]: !v.view[key]});
+        sfx.tap?.();
+        this.syncRail();
+      },
+    });
+    const slider = (key, label, min, max, step) => {
+      const input = el('input', {
+        class: 'yz-slider', type: 'range', min: String(min), max: String(max), step: String(step),
+        value: String(v.view[key]), 'aria-label': label,
+      });
+      input.addEventListener('input', () => { v.setView({[key]: parseFloat(input.value)}); });
+      return el('label', {class: 'yz-slider-cell'}, el('span', {text: label}), input);
+    };
+    const act = (label, fn) => el('button', {class: 'yz-btn', type: 'button', text: label, onclick: () => { sfx.tap?.(); fn(); this.syncRail(); }});
+    rail.append(
+      el('div', {class: 'yz-rail-head'},
+        el('span', {class: 'yz-rail-title', text: '立体试衣 · 匠人镜'}),
+        el('span', {class: 'yz-rail-tip', text: '拖转 · 滚轮推近 · 点衣身换料'}),
+      ),
+      el('div', {class: 'yz-rail-row'},
+        toggle('tryOn', '上身试穿'),
+        toggle('auto', '自动环视'),
+        toggle('wire', '线稿骨架'),
+        act('重置', () => v.resetView()),
+        act('随机', () => v.randomView()),
+        act('存照', () => {
+          const url = v.snapshot();
+          if (!url) return;
+          const a = el('a', {href: url, download: 'yizhuang-3d.png'});
+          a.click();
+          sfx.page?.();
+        }),
+      ),
+      el('div', {class: 'yz-rail-sliders'},
+        slider('dist', '视距', 2.3, 6.2, .05),
+        slider('lampDir', '灯向', 0, 360, 1),
+        slider('lampPower', '灯强', 0, 2.5, .05),
+        slider('sheen', '光泽', 0, 1, .02),
+        slider('emb', '绣密', 0, 1, .02),
+      ),
+    );
+    this.syncRail();
+  }
+
+  syncRail() {
+    const v = this.view3d;
+    this.rail3d.querySelectorAll('.yz-toggle').forEach((b, i) => {
+      const keys = ['tryOn', 'auto', 'wire'];
+      b.setAttribute('aria-pressed', String(v.view[keys[i]]));
+    });
+    this.rail3d.querySelectorAll('.yz-slider').forEach((s, i) => {
+      const keys = ['dist', 'lampDir', 'lampPower', 'sheen', 'emb'];
+      s.value = String(v.view[keys[i]]);
+    });
   }
 
   buildTools() {
@@ -400,7 +491,12 @@ export class Bench {
   }
 
   render(fromPick = false) {
-    this.garment.innerHTML = garmentSvg(this.chapter, this.costume, this.tools);
+    if (this.view3d.ok) {
+      this.view3d.setCostume(this.chapter, this.costume);
+      this.view3d.setTools(this.tools);
+    } else {
+      this.garment.innerHTML = garmentSvg(this.chapter, this.costume, this.tools);
+    }
     this.garment.classList.remove('pulse');
     void this.garment.offsetWidth;
     this.garment.classList.add('pulse');

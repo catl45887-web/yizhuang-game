@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 新增界面统一走 Tailwind token；墨纸质感与框线动效留在 ink.css。 */
+@layer components {
+  .yz-rail {
+    @apply pointer-events-auto flex flex-col gap-2 rounded-md border border-paper/20 bg-ink-2/85 p-3 shadow-paper backdrop-blur-sm;
+  }
+  .yz-rail-title {
+    @apply font-title text-[13px] tracking-[.28em] text-gold-2;
+  }
+  .yz-row {
+    @apply flex items-center justify-between gap-2 text-[12px] text-paper-2;
+  }
+  .yz-toggle {
+    @apply min-h-[44px] min-w-[44px] rounded border border-paper/25 bg-ink-3/70 px-3 text-[12px] text-paper-2 transition-colors hover:border-gold/60 hover:text-gold-2 active:bg-ink-4/80;
+  }
+  .yz-toggle[aria-pressed='true'] {
+    @apply border-cinnabar-bright/70 bg-cinnabar/30 text-gold-2;
+  }
+  .yz-btn {
+    @apply min-h-[44px] rounded border border-gold/50 bg-gold/15 px-4 text-[13px] tracking-[.12em] text-gold-2 transition-colors hover:bg-gold/25 active:bg-gold/35;
+  }
+  .yz-slider {
+    @apply h-11 w-full cursor-pointer appearance-none bg-transparent;
+  }
+  .yz-slider::-webkit-slider-runnable-track {
+    @apply h-[3px] rounded-full bg-paper/25;
+  }
+  .yz-slider::-webkit-slider-thumb {
+    @apply -mt-[7px] h-[17px] w-[17px] appearance-none rounded-full border border-gold-deep bg-gold shadow-lift;
+  }
+  .yz-slider::-moz-range-track {
+    @apply h-[3px] rounded-full bg-paper/25;
+  }
+  .yz-slider::-moz-range-thumb {
+    @apply h-[17px] w-[17px] rounded-full border border-gold-deep bg-gold;
+  }
+  .yz-note {
+    @apply pointer-events-auto flex items-center gap-3 rounded-md border border-warn/50 bg-ink-2/90 px-4 py-3 text-[13px] text-paper shadow-paper;
+  }
+}
+
+/* 卷内滚动条：墨纸语言，不用浏览器默认 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #9e7a3c rgba(23, 19, 25, .55);
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: rgba(23, 19, 25, .55); }
+*::-webkit-scrollbar-thumb {
+  background: #9e7a3c;
+  border-radius: 4px;
+  border: 2px solid rgba(23, 19, 25, .55);
+}
+*::-webkit-scrollbar-thumb:hover { background: #d9b775; }
