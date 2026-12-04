@@ -139,7 +139,7 @@ export function showOrder({data, onAccept, dayLabel, chapter}) {
     el('div', {class: 'order-stage'},
       el('div', {class: 'order-flex'}, prop, slip),
       el('div', {class: 'sheet-actions'},
-        el('span', {class: 'order-kbd', text: 'Enter 接单 · 细看关窍再动剪'}),
+        el('span', {class: 'order-kbd', text: '细看关窍，再动剪尺'}),
         acceptBtn,
       ),
     ),
@@ -193,7 +193,7 @@ export function showResult(args) {
     synStrip,
     list,
     el('div', {class: 'sheet-actions'},
-      el('p', {class: 'clue-count', text: `彩蛋 ${clueCount} / ${clueTotal}`}),
+      el('p', {class: 'clue-count', text: `旧物拾遗 ${clueCount} / ${clueTotal}`}),
       el('button', {
         class: 'btn ghost',
         text: '翻开衣谱',
@@ -274,7 +274,7 @@ export function showArchive({found, cards, clues, synergies = [], onClose}) {
       return wrap;
     },
     序: () => el('div', {class: 'note-list'}, el('p', {class: 'empty', text:
-      '一九一七年冬，北京前门。衣庄接两张单子：一张要过窄门，一张要过台口。\n\n衣是给身子让路的——这句话祖父说过，你现在才算听懂一点。'})),
+      '一九一七年冬，北京前门西草市。头两张急单，一张要过窄门，一张要过台口；开张之后，前门百戏急单更是接踵而至。\n\n衣是给身子让路的——这句话祖父说过，如今你才算真正听懂。'})),
   };
   const bodyHost = el('div', {class: 'archive-tab'});
   Object.keys(views).forEach((key, i) => {
@@ -310,11 +310,10 @@ export function showPause({sound = true, onToggleSound, onResume, onBack, backLa
     el('h2', {text: '锣还在等'}),
     el('div', {class: 'pause-actions'},
       el('button', {class: 'btn primary', text: '继续', onclick: () => { closeSheet(); onResume?.(); }}),
-      el('button', {class: 'btn line', text: backLabel ?? '回到账簿', onclick: () => { closeSheet(); onBack?.(); }}),
+      el('button', {class: 'btn line', text: backLabel ?? '返回戏目', onclick: () => { closeSheet(); onBack?.(); }}),
       onRestart ? el('button', {class: 'btn line', text: '从卷首重来', onclick: () => { closeSheet(); onRestart?.(); }}) : null,
       onArchive ? el('button', {class: 'btn line', text: '翻开衣谱', onclick: () => { closeSheet(); onArchive?.(); }}) : null,
-      soundBtn,
-      el('p', {class: 'fine', text: '进度留在本机。'})),
+      soundBtn),
   );
   mount(card);
 }
@@ -353,7 +352,7 @@ export function showEnding(args) {
 
   const tools = el('div', {class: 'news-tools'},
     el('button', {class: 'btn ghost', text: '衣理档案', onclick: () => onArchive?.()}),
-    el('button', {class: 'btn', text: '回账簿', onclick: () => { closeSheet(); onNext?.(); }}),
+    el('button', {class: 'btn', text: '返回戏目', onclick: () => { closeSheet(); onNext?.(); }}),
     el('p', {class: 'fine', text: `${date}　·　评级 ${grade}　·　戏中情节为创作，不作史料依据`}),
   );
 
